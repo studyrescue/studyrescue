@@ -1049,7 +1049,7 @@ function rGoal(){
   +[70,80,85,90,95].filter(function(g){return g>db.cur_grade}).map(function(g){return '<button class="opt card g-opt" data-act="setgoal" data-val="'+g+'" style="width:100%;margin-bottom:8px;'+(g===db.goal_grade?'border-color:var(--green);background:var(--green-soft)':'')+'">'+tx('الوصول إلى ','Reach ')+toAr(g)+'</button>'}).join('')+'</div>';
   go('v-goal');
 }
-function start(){if(!SB_USER){showAuth('login');return}obStep=0;rOb();go('v-ob')}
+function start(){if(!SB_USER){showAuth('login');return}OB.subjects=[];OB.subject='';obStep=0;rOb();go('v-ob')}
 
 /* ===== Study Rescue: learning evidence, topic mastery and user-authored advice ===== */
 function ensureLearning(){
