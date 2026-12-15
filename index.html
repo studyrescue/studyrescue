@@ -188,9 +188,15 @@ input[type=range]::-moz-range-thumb{width:27px;height:27px;border-radius:50%;bac
 .diag{padding:30px 0 80px}
 .diag-hero{padding:24px 22px;text-align:center;position:relative;margin-bottom:16px}
 .stamp{position:absolute;top:16px;inset-inline-end:20px;border:2.5px solid var(--accent);color:var(--accent);border-radius:9px;padding:3px 13px;font-weight:700;font-size:.8rem;outline:1.5px solid var(--accent);outline-offset:3px;animation:stampIn .5s cubic-bezier(.2,1.4,.4,1) .3s both}
-.dsec{padding:16px 18px;margin-bottom:14px}
-.dsec h3{display:flex;align-items:center;gap:9px;font-size:1.02rem;margin-bottom:10px;flex-wrap:wrap}
-.dsec h3 svg{color:var(--accent)}
+.plan-list{display:grid;grid-template-columns:1fr;gap:9px;margin:14px 0 20px}
+.plan-row{display:flex;align-items:center;gap:12px;padding:12px 15px;border:1.5px solid var(--ink-15);border-radius:13px;background:var(--card);min-width:0;transition:transform .18s ease,box-shadow .18s ease}
+.plan-row:hover{transform:translateY(-1px);box-shadow:2px 3px 0 var(--ink-15)}
+.plan-row .sic{width:39px;height:39px;display:grid;place-items:center;flex:none;border-radius:11px;background:var(--hl);border:1px solid var(--ink-15)}
+.plan-row .plan-info{flex:1;min-width:0}
+.plan-row h3{font-size:.96rem;margin:0 0 3px;font-weight:750}
+.plan-row .plan-status{font-size:.78rem;color:var(--muted);line-height:1.4}
+.plan-row .btn{flex:none;margin:0;white-space:nowrap}
+@media(max-width:520px){.plan-row{gap:9px;padding:10px}.plan-row .sic{width:35px;height:35px}.plan-row .btn{padding:7px 10px;font-size:.76rem}}
 .dot{width:12px;height:12px;border-radius:50%;border:1.5px solid var(--ink);display:inline-block;flex:none}
 .dot.r{background:var(--red)}.dot.y{background:var(--hl)}.dot.g{background:var(--green)}
 .trow{display:flex;align-items:center;gap:11px;padding:9px 0;border-bottom:1.5px dashed var(--ink-15);font-size:.94rem;flex-wrap:wrap}
@@ -799,12 +805,12 @@ function renderDash(){
   if(!db){start();return}
   var p=prog(),T=tState();
   var op=0;T.tasks.forEach(function(t,i){if(!T.done['t'+i])op++});
-  var planCards='<div class="wiz-head" style="margin-top:20px"><h1>'+(LANG==='en'?'My Study Plans':'خططي الدراسية')+'</h1><p>'+(LANG==='en'?'Each subject has its own independent plan and progress.':'لكل مادة خطة مستقلة وتقدم مستقل.')+'</p></div><div class="grid2">';
+  var planCards='<div class="wiz-head" style="margin-top:20px"><h1>'+(LANG==='en'?'My Study Plans':'خططي الدراسية')+'</h1><p>'+(LANG==='en'?'Each subject has its own independent plan and progress.':'لكل مادة خطة مستقلة وتقدم مستقل.')+'</p></div><div class="plan-list">';
   planSubjectsForGrade(db.grade).forEach(function(sub){var pl=getPlan(sub),en=LANG==='en';
     if(pl){var pp=planProgress(pl);
-      planCards+='<div class="card dsec"><div><span class="sic">'+ic(SUBJ[sub][1])+'</span><h3 style="margin:8px 0 4px">'+planLabel(sub,en)+'</h3><div class="small muted">'+(en?'Progress':'التقدم')+': '+toAr(pp)+'%</div></div><button class="btn btn-sm btn-primary" style="margin-top:12px" data-act="switchplan" data-val="'+sub+'">'+(en?'View Plan':'عرض الخطة')+'</button></div>';
+      planCards+='<div class="plan-row"><span class="sic">'+ic(SUBJ[sub][1])+'</span><div class="plan-info"><h3>'+planLabel(sub,en)+'</h3><div class="plan-status">'+(en?'Progress':'التقدم')+': '+toAr(pp)+'%</div></div><button class="btn btn-sm btn-primary" data-act="switchplan" data-val="'+sub+'">'+(en?'View Plan':'عرض الخطة')+'</button></div>';
     }else{
-      planCards+='<div class="card dsec"><span class="sic">'+ic(SUBJ[sub][1])+'</span><h3 style="margin:8px 0 4px">'+planLabel(sub,en)+'</h3><div class="small muted">'+(en?'No plan yet':'لا توجد خطة بعد')+'</div><button class="btn btn-sm" style="margin-top:12px" data-act="newplan" data-val="'+sub+'">'+(en?'Create Plan':'إنشاء خطة')+'</button></div>';
+      planCards+='<div class="plan-row"><span class="sic">'+ic(SUBJ[sub][1])+'</span><div class="plan-info"><h3>'+planLabel(sub,en)+'</h3><div class="plan-status">'+(en?'No plan yet':'لا توجد خطة بعد')+'</div></div><button class="btn btn-sm" data-act="newplan" data-val="'+sub+'">'+(en?'Create Plan':'إنشاء خطة')+'</button></div>';
     }});
   planCards+='</div>';
   document.getElementById('dashBox').innerHTML='<div class="greet">'+ic('spark')+' '+tx('مرحبا، ','Hi, ')+esc(db.name)+'</div>'
