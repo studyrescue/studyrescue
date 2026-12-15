@@ -781,8 +781,10 @@ function cmsgs(){
   if(p.days!==null&&p.days<=7)o.push(['zap',en?(p.days===1?'Exam tomorrow — exam preparation is the priority now':'Exam in '+p.days+' days — exam preparation is the priority now'):('متبقي '+toAr(p.days)+' أيام — الأولوية الآن للاستعداد للاختبار')]);
   o.push(['bot',r.text]);
   if(p.progress>=70)o.push(['up',en?'Your progress is '+p.progress+'% — we will improve task quality instead of adding unnecessary work':'تقدمك '+toAr(p.progress)+'% — سنرفع جودة المهام بدل زيادة عددها بلا حاجة']);
-  else if(p.problem==='forget')o.push(['rot',en?'Because forgetting is your challenge, recall reviews will appear in your plan':'لأن مشكلتك النسيان، ستظهر لك مراجعات استرجاعية في الخطة']);
-  else o.push(['target',en?'Your goal is '+p.goal+'% — your plan changes with your grade, time, and challenge':'هدفك '+toAr(p.goal)+'% — خطتك تتغير حسب صفك ووقتك ومشكلتك']);
+  else if(p.problems&&p.problems.length){
+    var problemNames=p.problems.map(function(id){var item=PROBLEMS.find(function(x){return x.id===id});return item?item.lab:id});
+    o.push(['target',en?'Your plan considers all the challenges you selected: '+problemNames.join(', ')+'. Advice and review tasks will address these areas.':'خطتك تراعي كل التحديات التي اخترتها: '+problemNames.join('، ')+'. وستتوزع النصائح والمهام على هذه الجوانب كلها.']);
+  }else o.push(['target',en?'Your goal is '+p.goal+'% — your plan changes with your grade, time, and challenge':'هدفك '+toAr(p.goal)+'% — خطتك تتغير حسب صفك ووقتك ومشكلتك']);
   return o.slice(0,3);
 }
 function renderDash(){
