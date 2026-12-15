@@ -700,7 +700,7 @@ function home(){
   h+='<section class="band"><div class="wrap"><h2>ضعفك الحالي ليس حكمًا نهائيًا — <span>إنه نقطة انطلاق.</span></h2><p>اضغط ابدأ الآن واحصل على خطتك خلال دقائق.</p><button class="btn btn-lg" data-act="start">ابدأ الآن '+ic('arrl')+'</button></div></section>';
   document.getElementById('homeBox').innerHTML=h;initSlider();
 }
-var OBS=[['grade','الصف','في أي صف تدرس؟'],['subject','المادة','ما المادة التي تريد رفع درجتك فيها؟'],['cur_grade','درجتي','ما درجتك التقريبية؟'],['goal_grade','هدفي','ما الدرجة التي تريد؟'],['problems','مشكلتي','ما المشكلات التي تواجهك؟'],['time_avail','وقتي','كم وقتًا يوميًا؟'],['name','اسمك','كيف نناديك؟']];
+var OBS=[['grade','الصف','في أي صف تدرس؟'],['subject','المواد','ما المواد التي تريد رفع مستواك فيها؟'],['cur_grade','معدلي الحالي','ما معدلك الحالي العام في جميع المواد؟'],['goal_grade','معدلي المستهدف','إلى كم تريد رفع معدلك العام في جميع المواد؟'],['problems','مشكلتي','ما المشكلات التي تواجهك؟'],['time_avail','وقتي','كم وقتًا يوميًا؟'],['name','اسمك','كيف نناديك؟']];
 function rOb(){
   var T=OBS.length;
   var h='<div class="wiz-bar"><button class="btn btn-sm" data-act="obback">'+ic('arrr')+'</button><span class="wcount">'+toAr(obStep+1)+' من '+toAr(T)+'</span></div>'
@@ -742,7 +742,7 @@ function rOb(){
       var bb=null;for(var i=0;i<GB.length;i++){if(v<GB[i].m){bb=GB[i];break}}
       var c=document.getElementById('ggC');c.textContent=bb.n;c.style.cssText='background:'+bb.b+';color:'+bb.c+';border-color:'+bb.c;
       document.getElementById('ggF').style.width=v+'%';document.getElementById('ggF').style.background=bb.c;
-      document.getElementById('ggS').textContent=cur?'تقديرك — سيبني عليه':'الفرق: '+toAr(Math.max(0,v-OB.cur_grade))+' درجة'}
+      document.getElementById('ggS').textContent=cur?'معدلك العام الحالي في جميع المواد':'الزيادة المطلوبة في معدلك العام: '+toAr(Math.max(0,v-OB.cur_grade))+' نقطة'}
     r.addEventListener('input',u);u();
   }
   if(k==='problems'){OB.problems.forEach(function(p){var e=b.querySelector('[data-val="'+p+'"]');if(e)e.classList.add('sel')})}
