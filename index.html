@@ -358,6 +358,7 @@ var CORE_SUBJECTS=['ARA','ENG','MAT','ISL','SOC','CHE','PHY','BIO'];
 function normalizeGrade(grade){var g=Number(grade);return Number.isFinite(g)?Math.max(9,Math.min(12,Math.round(g))):9;}
 function planSubjectsForGrade(grade){return ['ARA','ENG','MAT','ISL','CHE','PHY','BIO','SOC'];}
 function isPlanSubjectAllowed(subject,grade){return planSubjectsForGrade(grade).includes(subject);}
+var SHARED_GRADES={cur_grade:null,goal_grade:null};
 var OB={grade:9,subject:'MAT',subjects:[],cur_grade:65,goal_grade:85,problems:[],time_avail:60,exam_date:null,etype:'none',name:''};
 var obStep=0,obAdv=false;
 function load(){}
@@ -605,7 +606,7 @@ async function remoteLoadUser(){
     ACTIVE_SUBJECT=(saved&&saved.currentSubject&&STUDY_PLANS[saved.currentSubject]&&allowed.includes(saved.currentSubject))?saved.currentSubject:(saved&&saved.subject&&STUDY_PLANS[saved.subject]&&allowed.includes(saved.subject))?saved.subject:allowed.find(function(x){return !!STUDY_PLANS[x]})||null;
     if(ACTIVE_SUBJECT&&STUDY_PLANS[ACTIVE_SUBJECT]) db=STUDY_PLANS[ACTIVE_SUBJECT];
     else if(db&&!allowed.includes(db.subject)) db=null;
-    if(db)syncStudentProfile();
+    if(db){SHARED_GRADES.cur_grade=Number.isFinite(+saved?.overallCurGrade)?+saved.overallCurGrade:db.cur_grade;SHARED_GRADES.goal_grade=Number.isFinite(+saved?.overallGoalGrade)?+saved.overallGoalGrade:db.goal_grade;Object.keys(STUDY_PLANS).forEach(function(k){STUDY_PLANS[k].cur_grade=SHARED_GRADES.cur_grade;STUDY_PLANS[k].goal_grade=SHARED_GRADES.goal_grade});db.cur_grade=SHARED_GRADES.cur_grade;db.goal_grade=SHARED_GRADES.goal_grade;syncStudentProfile()}
   }catch(e){console.error(e);toast(LANG==='en'?'Could not load your saved data.':'تعذر تحميل بياناتك المحفوظة.','x')}
 }
 async function remoteLoadPlans(){
@@ -624,7 +625,7 @@ async function remoteSavePlan(subject,data){
 }
 async function remoteSaveProfile(){
   if(!backendConfigured()||!SB_USER||!db)return;
-  var profile={v:DATA_VERSION,name:db.name||'طالبنا',grade:db.grade,studentProfile:db.studentProfile||null,currentSubject:ACTIVE_SUBJECT||db.subject||null};
+  var profile={v:DATA_VERSION,name:db.name||'طالبنا',grade:db.grade,studentProfile:db.studentProfile||null,currentSubject:ACTIVE_SUBJECT||db.subject||null,overallCurGrade:SHARED_GRADES.cur_grade==null?db.cur_grade:SHARED_GRADES.cur_grade,overallGoalGrade:SHARED_GRADES.goal_grade==null?db.goal_grade:SHARED_GRADES.goal_grade};
   var r=await sb.from('student_data').upsert({user_id:SB_USER.id,data:profile,updated_at:new Date().toISOString()},{onConflict:'user_id'});
   if(r.error)throw r.error;
 }
@@ -638,9 +639,9 @@ async function remoteSave(){
 function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){} clearTimeout(REMOTE_SAVE_TIMER);REMOTE_SAVE_TIMER=setTimeout(remoteSave,350)}
 async function switchPlan(subject){
   if(!SB_USER||!isPlanSubjectAllowed(subject, db&&db.grade||OB.grade))return;
-  if(ACTIVE_SUBJECT&&db){STUDY_PLANS[ACTIVE_SUBJECT]=db;try{await remoteSavePlan(ACTIVE_SUBJECT,db)}catch(e){console.error(e)}}
+  if(ACTIVE_SUBJECT&&db){if(SHARED_GRADES.cur_grade==null)SHARED_GRADES.cur_grade=db.cur_grade;if(SHARED_GRADES.goal_grade==null)SHARED_GRADES.goal_grade=db.goal_grade;db.cur_grade=SHARED_GRADES.cur_grade;db.goal_grade=SHARED_GRADES.goal_grade;STUDY_PLANS[ACTIVE_SUBJECT]=db;try{await remoteSavePlan(ACTIVE_SUBJECT,db)}catch(e){console.error(e)}}
   ACTIVE_SUBJECT=subject;
-  if(STUDY_PLANS[subject]){db=STUDY_PLANS[subject];syncStudentProfile();try{await remoteSaveProfile()}catch(e){}}
+  if(STUDY_PLANS[subject]){db=STUDY_PLANS[subject];db.cur_grade=SHARED_GRADES.cur_grade==null?db.cur_grade:SHARED_GRADES.cur_grade;db.goal_grade=SHARED_GRADES.goal_grade==null?db.goal_grade:SHARED_GRADES.goal_grade;STUDY_PLANS[subject]=db;syncStudentProfile();try{await remoteSavePlan(subject,db);await remoteSaveProfile()}catch(e){}}
   else {db=null}
   renderDash();
 }
@@ -765,6 +766,8 @@ async function finishOb(){
       semester:old.semester||base.semester||null,weakAreas:old.weakAreas||[],preferences:old.preferences||base.preferences||{},studyHabits:old.studyHabits||{sessionMinutes:0,completedDays:0,consistency:0}};
   });
   Object.keys(created).forEach(function(subject){STUDY_PLANS[subject]=created[subject]});
+  SHARED_GRADES.cur_grade=OB.cur_grade;SHARED_GRADES.goal_grade=OB.goal_grade;
+  Object.keys(created).forEach(function(subject){created[subject].cur_grade=SHARED_GRADES.cur_grade;created[subject].goal_grade=SHARED_GRADES.goal_grade});
   ACTIVE_SUBJECT=selected[0];db=STUDY_PLANS[ACTIVE_SUBJECT];syncStudentProfile();
   try{
     if(backendConfigured()&&SB_USER){for(var i=0;i<selected.length;i++)await remoteSavePlan(selected[i],STUDY_PLANS[selected[i]]);await remoteSaveProfile()}
@@ -1236,7 +1239,7 @@ function ACT(a,v,t){
     db.methods_done[v]=1;syncStudentProfile();
     var T2=tState();T2.tasks.forEach(function(x,i){if(x.k==='method'&&x.mid===v)T2.done['t'+i]=1});
     save();toast('مهارة جديدة','brain');rMethod(v);return}
-  if(a==='setgoal'){db.goal_grade=+v;syncStudentProfile();save();toast('هدفك الآن '+toAr(v),'target');rGoal();return}
+  if(a==='setgoal'){SHARED_GRADES.goal_grade=+v;Object.keys(STUDY_PLANS).forEach(function(k){STUDY_PLANS[k].goal_grade=SHARED_GRADES.goal_grade});db.goal_grade=SHARED_GRADES.goal_grade;syncStudentProfile();save();toast('هدفك الآن '+toAr(v),'target');rGoal();return}
   if(a==='lrAddTopic'){var tn=(document.getElementById('lrTopic').value||'').trim();if(!tn)return;var LL=ensureLearning();if(!LL.topics.some(function(x){return x.name.toLowerCase()===tn.toLowerCase()}))LL.topics.push({name:tn,status:'new',created:todayKey()});saveLearning();return}
   if(a==='lrDelTopic'){ensureLearning().topics.splice(+v,1);saveLearning();return}
   if(a==='lrAssessTopic'){var LL=ensureLearning(),ti=+v,topic=LL.topics[ti],correct=+(document.getElementById('lrCorrect'+ti)||{}).value,total=+(document.getElementById('lrTotal'+ti)||{}).value;if(!topic||!Number.isInteger(correct)||!Number.isInteger(total)||total<1||correct<0||correct>total){toast(LANG==='en'?'Enter valid correct and total answers.':'أدخل عددًا صحيحًا للإجابات الصحيحة والكلي.','x');return}topic.score=Math.round(correct/total*100);topic.assessed=todayKey();topic.status=topic.score>=80?'mastered':topic.score>=50?'learning':'new';saveLearning();toast((LANG==='en'?'Assessment saved: ':'تم حفظ التقييم: ')+toAr(topic.score)+'%','check');return}
