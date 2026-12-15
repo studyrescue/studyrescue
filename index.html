@@ -617,6 +617,7 @@ async function remoteLoadUser(){
     var allowed=planSubjectsForGrade(db&&db.grade||9);
     SELECTED_SUBJECTS=Array.isArray(saved&&saved.selectedSubjects)?saved.selectedSubjects.filter(function(x){return allowed.includes(x)}):((saved&&(saved.currentSubject||saved.subject))?[saved.currentSubject||saved.subject]:[]);
     ACTIVE_SUBJECT=(saved&&saved.currentSubject&&STUDY_PLANS[saved.currentSubject]&&allowed.includes(saved.currentSubject))?saved.currentSubject:(saved&&saved.subject&&STUDY_PLANS[saved.subject]&&allowed.includes(saved.subject))?saved.subject:allowed.find(function(x){return !!STUDY_PLANS[x]})||null;
+    if(!SELECTED_SUBJECTS.length&&ACTIVE_SUBJECT)SELECTED_SUBJECTS=[ACTIVE_SUBJECT];
     if(ACTIVE_SUBJECT&&STUDY_PLANS[ACTIVE_SUBJECT]) db=STUDY_PLANS[ACTIVE_SUBJECT];
     else if(db&&!allowed.includes(db.subject)) db=null;
     if(db){SHARED_GRADES.cur_grade=Number.isFinite(+saved?.overallCurGrade)?+saved.overallCurGrade:db.cur_grade;SHARED_GRADES.goal_grade=Number.isFinite(+saved?.overallGoalGrade)?+saved.overallGoalGrade:db.goal_grade;Object.keys(STUDY_PLANS).forEach(function(k){STUDY_PLANS[k].cur_grade=SHARED_GRADES.cur_grade;STUDY_PLANS[k].goal_grade=SHARED_GRADES.goal_grade});db.cur_grade=SHARED_GRADES.cur_grade;db.goal_grade=SHARED_GRADES.goal_grade;syncStudentProfile()}
@@ -669,7 +670,7 @@ function getPlan(subject){return STUDY_PLANS[subject]||null}
 function planProgress(pl){if(!pl)return 0;var mins=+pl.minutes||0,need=Math.max(60,(+pl.time_avail||60)*5);return clamp(Math.round(mins/need*100),0,100)}
 function planLabel(subject,en){var x=SUBJ[subject];return x?(en?({ARA:'Arabic',ENG:'English',MAT:'Mathematics',ISL:'Islamic Education',SCI:'Science',SOC:'Social Studies',CHE:'Chemistry',PHY:'Physics',BIO:'Biology'}[subject]||x[0]):x[0]):subject}
 
-async function logout(){try{if(backendConfigured())await sb.auth.signOut()}catch(e){} SB_USER=null;db=null;STUDY_PLANS={};ACTIVE_SUBJECT=null;try{localStorage.removeItem(KEY)}catch(e){} showAuth('login');toast(LANG==='en'?'You have been logged out.':'تم تسجيل الخروج.','check')}
+async function logout(){try{if(backendConfigured())await sb.auth.signOut()}catch(e){} SB_USER=null;db=null;STUDY_PLANS={};ACTIVE_SUBJECT=null;SELECTED_SUBJECTS=[];try{localStorage.removeItem(KEY)}catch(e){} showAuth('login');toast(LANG==='en'?'You have been logged out.':'تم تسجيل الخروج.','check')}
 async function forgotPassword(){
   var en=LANG==='en', email=(document.getElementById('authEmail')||{}).value.trim().toLowerCase();
   if(!email){toast(en?'Enter your email first.':'أدخل بريدك الإلكتروني أولًا.','x');return}
