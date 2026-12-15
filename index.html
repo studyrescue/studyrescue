@@ -358,7 +358,7 @@ var CORE_SUBJECTS=['ARA','ENG','MAT','ISL','SOC','CHE','PHY','BIO'];
 function normalizeGrade(grade){var g=Number(grade);return Number.isFinite(g)?Math.max(9,Math.min(12,Math.round(g))):9;}
 function planSubjectsForGrade(grade){return ['ARA','ENG','MAT','ISL','CHE','PHY','BIO','SOC'];}
 function isPlanSubjectAllowed(subject,grade){return planSubjectsForGrade(grade).includes(subject);}
-var OB={grade:9,subject:'MAT',cur_grade:65,goal_grade:85,problems:[],time_avail:60,exam_date:null,etype:'none',name:''};
+var OB={grade:9,subject:'MAT',subjects:[],cur_grade:65,goal_grade:85,problems:[],time_avail:60,exam_date:null,etype:'none',name:''};
 var obStep=0,obAdv=false;
 function load(){}
 /* =========================
@@ -647,7 +647,7 @@ async function switchPlan(subject){
 function startNewPlan(subject){
   if(!isPlanSubjectAllowed(subject, db&&db.grade||OB.grade))return;
   var base=db||STUDY_PLANS[ACTIVE_SUBJECT]||{};
-  OB={grade:normalizeGrade(base.grade),subject:subject,cur_grade:base.cur_grade||65,goal_grade:base.goal_grade||85,problems:(base.problems||[]).slice(),time_avail:base.time_avail||60,exam_date:null,etype:'none',name:base.name||''};
+  OB={grade:normalizeGrade(base.grade),subject:subject,subjects:[subject],cur_grade:base.cur_grade||65,goal_grade:base.goal_grade||85,problems:(base.problems||[]).slice(),time_avail:base.time_avail||60,exam_date:null,etype:'none',name:base.name||''};
   obStep=1;obAdv=false;OB.lockSubject=true;
   rOb();go('v-ob');
 }
@@ -717,7 +717,8 @@ function rOb(){
     if(OB.lockSubject){
       q+='<div class="card dsec"><div style="display:flex;align-items:center;gap:12px"><span class="sic">'+ic(SUBJ[OB.subject][1])+'</span><div><b>'+SUBJ[OB.subject][0]+'</b><span class="muted small">خطة مستقلة</span></div></div></div><div class="wiz-foot"><button class="btn btn-primary" data-act="obnext">التالي</button></div>';
     }else{
-      q+='<div class="grid2">'+planSubjectsForGrade(OB.grade).map(function(c){return '<button class="opt card" data-act="obopt" data-val="'+c+'"><span class="oic">'+ic(SUBJ[c][1])+'</span><span><b>'+SUBJ[c][0]+'</b></span><span class="opt-check">'+ic('check')+'</span></button>'}).join('')+'</div>';
+      OB.subjects=Array.isArray(OB.subjects)?OB.subjects:(OB.subject?[OB.subject]:[]);
+      q+='<p class="muted" style="margin:0 0 12px">يمكنك اختيار أكثر من مادة، ثم اضغط التالي.</p><div class="grid2">'+planSubjectsForGrade(OB.grade).map(function(c){return '<button class="opt card '+(OB.subjects.indexOf(c)>=0?'sel':'')+'" data-act="obsubject" data-val="'+c+'"><span class="oic">'+ic(SUBJ[c][1])+'</span><span><b>'+SUBJ[c][0]+'</b></span><span class="opt-check">'+ic('check')+'</span></button>'}).join('')+'</div><div class="wiz-foot"><span class="muted">المواد المختارة: '+toAr(OB.subjects.length)+'</span><button class="btn btn-primary" data-act="obsubjectnext">التالي</button></div>';
     }
 }else if(k==='cur_grade'||k==='goal_grade'){
     var cur=k==='cur_grade',val=cur?OB.cur_grade:OB.goal_grade,mn=cur?30:OB.cur_grade+5;
@@ -749,30 +750,26 @@ function rOb(){
   if(nm){nm.value=OB.name;nm.addEventListener('input',function(){OB.name=nm.value})}
 }
 async function finishOb(){
-  if(!isPlanSubjectAllowed(OB.subject,OB.grade)){toast(LANG==='en'?'This subject is not available for the selected grade.':'هذه المادة غير متاحة للصف المختار.','x');return}
-  var base=db||STUDY_PLANS[ACTIVE_SUBJECT]||{};
-  var newPlan={v:DATA_VERSION,name:OB.name||base.name||'طالبنا',grade:OB.grade,subject:OB.subject,cur_grade:OB.cur_grade,goal_grade:OB.goal_grade,
-    problems:OB.problems.length?OB.problems.slice():(OB.problems&&OB.problems.length?OB.problems.slice():['forget']),time_avail:OB.time_avail,exam_date:OB.exam_date,
-    routine:base.routine||{wake:'06:30',schoolEnd:'14:00',sleep:'22:30'},day_idx:0,today:null,methods_done:{},days_done:[],minutes:0,tasks:0,
-    semester:base.semester||null,weakAreas:[],preferences:base.preferences||{},studyHabits:{sessionMinutes:0,completedDays:0,consistency:0}};
-  // A newly completed plan replaces every previous subject plan for this student.
-  try{
-    if(backendConfigured()&&SB_USER){
-      var del=await sb.from(PLAN_TABLE).delete().eq('user_id',SB_USER.id);
-      if(del.error)throw del.error;
-    }
-  }catch(err){console.error('Could not clear previous study plans:',err);toast(LANG==='en'?'Could not replace your previous plans. Please try again.':'تعذر استبدال الخطط القديمة. حاول مرة أخرى.','x');return}
+  var selected=Array.isArray(OB.subjects)&&OB.subjects.length?OB.subjects.slice():[OB.subject];
+  selected=selected.filter(function(x,i){return isPlanSubjectAllowed(x,OB.grade)&&selected.indexOf(x)===i});
+  if(!selected.length){toast('اختر مادة واحدة على الأقل.','x');return}
+  OB.subject=selected[0];
   clearTimeout(REMOTE_SAVE_TIMER);
-  STUDY_PLANS={};
-  ACTIVE_SUBJECT=OB.subject;
-  db=newPlan;
-  STUDY_PLANS[ACTIVE_SUBJECT]=db;
-  syncStudentProfile();
+  var base=db||STUDY_PLANS[ACTIVE_SUBJECT]||{};
+  var created={};
+  selected.forEach(function(subject){
+    var old=STUDY_PLANS[subject]||((ACTIVE_SUBJECT===subject)?db:null)||{};
+    created[subject]={v:DATA_VERSION,name:OB.name||old.name||base.name||'طالبنا',grade:OB.grade,subject:subject,cur_grade:OB.cur_grade,goal_grade:OB.goal_grade,
+      problems:OB.problems.length?OB.problems.slice():['forget'],time_avail:OB.time_avail,exam_date:OB.exam_date,
+      routine:old.routine||base.routine||{wake:'06:30',schoolEnd:'14:00',sleep:'22:30'},day_idx:old.day_idx||0,today:null,methods_done:old.methods_done||{},days_done:old.days_done||[],minutes:old.minutes||0,tasks:old.tasks||0,
+      semester:old.semester||base.semester||null,weakAreas:old.weakAreas||[],preferences:old.preferences||base.preferences||{},studyHabits:old.studyHabits||{sessionMinutes:0,completedDays:0,consistency:0}};
+  });
+  Object.keys(created).forEach(function(subject){STUDY_PLANS[subject]=created[subject]});
+  ACTIVE_SUBJECT=selected[0];db=STUDY_PLANS[ACTIVE_SUBJECT];syncStudentProfile();
   try{
-    if(backendConfigured()&&SB_USER){await remoteSavePlan(ACTIVE_SUBJECT,db);await remoteSaveProfile()}
-    save();
-    tState();renderDash();toast(LANG==='en'?'Your new plan is ready. Previous plans were cleared.':'جهزت خطتك الجديدة، وتم مسح الخطط السابقة لكل المواد.','trophy');
-  }catch(err){console.error('New plan save error:',err);save();toast(LANG==='en'?'The new plan was created locally, but cloud saving failed.':'تم إنشاء الخطة، لكن تعذر حفظها على السحابة.','x')}
+    if(backendConfigured()&&SB_USER){for(var i=0;i<selected.length;i++)await remoteSavePlan(selected[i],STUDY_PLANS[selected[i]]);await remoteSaveProfile()}
+    save();tState();renderDash();toast('تم إنشاء '+toAr(selected.length)+' خطة مستقلة للمواد المختارة.','trophy');
+  }catch(err){console.error('New plans save error:',err);save();toast('تم إنشاء الخطط محليًا، لكن تعذر حفظ بعضها على السحابة.','x')}
   OB.lockSubject=false;
 }
 
@@ -1181,6 +1178,8 @@ function ACT(a,v,t){
     if(!Number.isFinite(mins)||mins<10||mins>600){toast('اكتب وقتًا بين 10 و600 دقيقة.','x');return}
     OB.time_avail=mins;obStep++;rOb();return;
   }
+  if(a==='obsubject'){OB.subjects=Array.isArray(OB.subjects)?OB.subjects:[];var si=OB.subjects.indexOf(v);if(si>=0)OB.subjects.splice(si,1);else if(isPlanSubjectAllowed(v,OB.grade))OB.subjects.push(v);OB.subject=OB.subjects[0]||'';obAdv=false;rOb();return}
+  if(a==='obsubjectnext'){if(!OB.subjects||!OB.subjects.length){toast('اختر مادة واحدة على الأقل.','x');return}OB.subject=OB.subjects[0];obStep++;rOb();return}
   if(a==='obp'){var i=OB.problems.indexOf(v);
     if(i>=0){OB.problems.splice(i,1);t.classList.remove('sel')}else{OB.problems.push(v);t.classList.add('sel')}return}
   if(a==='obfin'){
@@ -1199,6 +1198,7 @@ function ACT(a,v,t){
     for(var q=0;q<bs.length;q++)bs[q].classList.remove('sel');
     t.classList.add('sel');
     if(k==='grade'||k==='time_avail')OB[k]=+v;
+    else if(k==='subject'){OB.subject=v;OB.subjects=[v]}
     else OB[k]=v;
     if(k==='name'){obAdv=false;return}
     setTimeout(function(){obAdv=false;obStep++;rOb()},280);
