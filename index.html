@@ -198,10 +198,15 @@ input[type=range]::-moz-range-thumb{width:27px;height:27px;border-radius:50%;bac
 .plan-row h3{font-size:.96rem;margin:0 0 3px;font-weight:750}
 .plan-row .plan-status{font-size:.78rem;color:var(--muted);line-height:1.4}
 .plan-row .exam-date-input{display:block;width:100%;max-width:190px;margin-top:7px;padding:6px 8px;border:1px solid var(--ink-15);border-radius:8px;background:var(--paper);color:var(--ink);font:inherit;font-size:.75rem}
-.exam-nearest{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 17px;margin:14px 0;border:1.5px solid var(--ink-15);border-radius:14px;background:var(--hl)}
-.exam-nearest .exam-days{font-size:1.25rem;font-weight:850;white-space:nowrap}
-.exam-nearest .exam-meta{font-size:.8rem;color:var(--muted);margin-top:3px}
-@media(max-width:520px){.plan-row .exam-date-input{max-width:100%;font-size:.7rem}.exam-nearest{padding:12px}}
+.exam-nearest{position:relative;display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;min-width:0;padding:14px 18px;margin:14px 0;border:1px solid var(--ink-15);border-radius:14px;background:var(--card);overflow:hidden}
+.exam-nearest:before{content:'';position:absolute;inset-block:0;inset-inline-start:0;width:5px;background:var(--accent)}
+.exam-nearest .exam-info{display:flex;align-items:center;gap:12px;min-width:0;flex:1}
+.exam-nearest .exam-icon{width:40px;height:40px;display:grid;place-items:center;flex:none;border-radius:11px;background:var(--paper);color:var(--accent);border:1px solid var(--ink-15)}
+.exam-nearest .exam-copy{min-width:0}
+.exam-nearest .exam-copy b{display:block;font-size:.95rem;line-height:1.5}
+.exam-nearest .exam-meta{font-size:.8rem;color:var(--muted);margin-top:2px;overflow-wrap:anywhere}
+.exam-nearest .exam-days{flex:none;max-width:42%;font-size:.9rem;font-weight:750;white-space:nowrap;padding:7px 12px;border-radius:10px;background:var(--paper);color:var(--accent);text-align:center}
+@media(max-width:520px){.plan-row .exam-date-input{max-width:100%;font-size:.7rem}.exam-nearest{padding:12px;gap:8px}.exam-nearest .exam-info{gap:9px}.exam-nearest .exam-icon{width:35px;height:35px}.exam-nearest .exam-days{font-size:.78rem;padding:6px 8px;max-width:45%}}
 .plan-row .btn{flex:none;margin:0;white-space:nowrap}
 @media(max-width:520px){.plan-row{gap:9px;padding:10px}.plan-row .sic{width:35px;height:35px}.plan-row .btn{padding:7px 10px;font-size:.76rem}}
 .dot{width:12px;height:12px;border-radius:50%;border:1.5px solid var(--ink);display:inline-block;flex:none}
@@ -829,7 +834,7 @@ function renderDash(){
   planCards+='</div>';
   document.getElementById('dashBox').innerHTML='<div class="greet">'+ic('spark')+' '+tx('مرحبا، ','Hi, ')+esc(db.name)+'</div>'
   +'<p class="muted small">'+planLabel(db.subject,LANG==='en')+' · '+tx('الصف ','Grade ')+toAr(db.grade)+'</p>'
-  +(function(){var ex=nearestExam(db.grade);return '<div class="exam-nearest"><div><b>'+tx('أقرب اختبار','Next exam')+'</b><div class="exam-meta">'+(ex?planLabel(ex.subject,LANG==='en')+' · '+ex.display:(LANG==='en'?'Add exam dates in your subject plans':'أضف مواعيد الاختبارات من قائمة المواد'))+'</div></div><div class="exam-days">'+(ex?(ex.days===0?tx('اليوم','Today'):ex.days===1?tx('غدًا','Tomorrow'):toAr(ex.days)+' '+tx('أيام','days')):'—')+'</div></div>'})()
+  +(function(){var ex=nearestExam(db.grade);return '<div class="exam-nearest"><div class="exam-info"><span class="exam-icon">'+ic('calendar')+'</span><div class="exam-copy"><b>'+tx('أقرب اختبار','Next exam')+'</b><div class="exam-meta">'+(ex?planLabel(ex.subject,LANG==='en')+' · '+ex.display:(LANG==='en'?'Add exam dates in your subject plans':'أضف مواعيد الاختبارات من قائمة المواد'))+'</div></div></div><div class="exam-days">'+(ex?(ex.days===0?tx('اليوم','Today'):ex.days===1?tx('غدًا','Tomorrow'):toAr(ex.days)+' '+tx('أيام','days')):'—')+'</div></div>'})()
   +planCards
   +'<div class="card lvlcard"><div><div class="lvl-big">'+toAr(db.cur_grade)+'</div><p class="center small" style="font-weight:700">'+tx('درجتك<br>الحالية','Current<br>level')+'</p></div>'
   +'<div class="lvl-side"><b>'+tx('هدفك: ','Goal: ')+toAr(db.goal_grade)+' — '+toAr(db.minutes)+' '+tx('دقيقة مذاكرة','study minutes')+'</b>'
