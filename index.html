@@ -149,7 +149,9 @@ input[type=range]::-moz-range-thumb{width:27px;height:27px;border-radius:50%;bac
 .coach-h .cav{width:38px;height:38px;border-radius:50%;border:1.5px solid var(--ink);background:var(--hl);display:grid;place-items:center;box-shadow:2px 2px 0 var(--ink)}
 .cmsg{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1.5px dashed var(--ink-15);font-size:.92rem}
 .cmsg:last-child{border:none}
-.coach-issue{border:1.5px solid var(--ink-15);border-radius:10px;background:var(--paper);margin:9px 0;overflow:hidden}
+.coach-issues{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:9px}
+.coach-issue{border:1.5px solid var(--ink-15);border-radius:10px;background:var(--paper);margin:0;overflow:hidden;min-width:0}
+@media(max-width:520px){.coach-issues{grid-template-columns:1fr}}
 .coach-issue summary{display:flex;align-items:center;gap:9px;padding:11px 13px;cursor:pointer;font-weight:700;list-style:none}
 .coach-issue summary::-webkit-details-marker{display:none}
 .coach-issue summary:after{content:'＋';margin-inline-start:auto;color:var(--accent);font-size:1.1rem}
@@ -823,7 +825,7 @@ function renderDash(){
   +'<div class="lvl-side"><b>'+tx('هدفك: ','Goal: ')+toAr(db.goal_grade)+' — '+toAr(db.minutes)+' '+tx('دقيقة مذاكرة','study minutes')+'</b>'
   +'<div class="pblocks">'+blocks(p)+'</div><span class="plab">'+tx('تقدمك: ','Progress: ')+toAr(p)+'%</span></div></div>'
   +'<div class="card coach"><div class="coach-h"><span class="cav">'+ic('bot')+'</span> Study Coach</div>'
-  +cmsgs().map(function(m){if(m.kind==='issue')return '<details class="coach-issue"><summary>'+ic(m.icon)+'<span>'+esc(m.title)+'</span></summary><div class="coach-advice">'+esc(m.text)+'</div></details>';return '<div class="cmsg">'+ic(m.icon)+'<span>'+esc(m.text)+'</span></div>'}).join('')+'</div>'
+  +'<div class="coach-issues">'+cmsgs().filter(function(m){return m.kind==='issue'}).map(function(m){return '<details class="coach-issue"><summary>'+ic(m.icon)+'<span>'+esc(m.title)+'</span></summary><div class="coach-advice">'+esc(m.text)+'</div></details>'}).join('')+'</div>'+cmsgs().filter(function(m){return m.kind!=='issue'}).map(function(m){return '<div class="cmsg">'+ic(m.icon)+'<span>'+esc(m.text)+'</span></div>'}).join('')+'</div>'
   +'<div class="tiles">'
   +'<div class="tile card pri" data-act="today"><span class="tic">'+ic('target')+'</span><b>'+tx('ماذا أدرس اليوم؟','What should I study today?')+'</b><span>'+(op?toAr(op)+' '+tx('مهام','tasks')+' · '+toAr(T.tasks.reduce(function(a,t){return a+t.m},0))+' '+tx('دقيقة','minutes'):tx('أنجزت!','Done!'))+'</span></div>'
   +'<div class="tile card" data-act="page" data-val="planner"><span class="tic">'+ic('cal')+'</span><b>'+tx('خطتي','My Plan')+'</b><span>'+tx('الجدول والروتين','Schedule & routine')+'</span></div>'
