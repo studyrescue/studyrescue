@@ -368,6 +368,7 @@ var TIMES=[[30,'٣٠ دقيقة'],[60,'ساعة'],[90,'ساعة ونصف'],[120,
 var TIC={concept:'book',practice:'pen',recall:'brain',review:'note',rest:'coffee',method:'bulb',errors:'rot'};
 var db=null,KEY='sr11',DATA_VERSION=11,curV='v-home',RUN=null,TIPX=null;
 var STUDY_PLANS={}, ACTIVE_SUBJECT=null, SELECTED_SUBJECTS=[], PLAN_TABLE='study_plans';
+function planKey(grade,subject){return normalizeGrade(grade)+'_'+subject;}
 var CORE_SUBJECTS=['ARA','ENG','MAT','ISL','SOC','CHE','PHY','BIO'];
 function normalizeGrade(grade){var g=Number(grade);return Number.isFinite(g)?Math.max(9,Math.min(12,Math.round(g))):9;}
 function planSubjectsForGrade(grade){return ['ARA','ENG','MAT','ISL','CHE','PHY','BIO','SOC'];}
@@ -614,13 +615,13 @@ async function remoteLoadUser(){
     await remoteLoadPlans();
     if(!Object.keys(STUDY_PLANS).length && saved && saved.subject){
       await remoteSavePlan(saved.subject,saved);
-      STUDY_PLANS[saved.subject]=saved;
+      STUDY_PLANS[planKey(saved.grade,saved.subject)]=saved;
     }
     var allowed=planSubjectsForGrade(db&&db.grade||9);
     SELECTED_SUBJECTS=Array.isArray(saved&&saved.selectedSubjects)?saved.selectedSubjects.filter(function(x){return allowed.includes(x)}):((saved&&(saved.currentSubject||saved.subject))?[saved.currentSubject||saved.subject]:[]);
-    ACTIVE_SUBJECT=(saved&&saved.currentSubject&&STUDY_PLANS[saved.currentSubject]&&allowed.includes(saved.currentSubject))?saved.currentSubject:(saved&&saved.subject&&STUDY_PLANS[saved.subject]&&allowed.includes(saved.subject))?saved.subject:allowed.find(function(x){return !!STUDY_PLANS[x]})||null;
+    ACTIVE_SUBJECT=(saved&&saved.currentSubject&&STUDY_PLANS[planKey(db&&db.grade||9,saved.currentSubject)]&&allowed.includes(saved.currentSubject))?saved.currentSubject:(saved&&saved.subject&&STUDY_PLANS[planKey(db&&db.grade||9,saved.subject)]&&allowed.includes(saved.subject))?saved.subject:allowed.find(function(x){return !!STUDY_PLANS[planKey(db&&db.grade||9,x)]})||null;
     if(!SELECTED_SUBJECTS.length&&ACTIVE_SUBJECT)SELECTED_SUBJECTS=[ACTIVE_SUBJECT];
-    if(ACTIVE_SUBJECT&&STUDY_PLANS[ACTIVE_SUBJECT]) db=STUDY_PLANS[ACTIVE_SUBJECT];
+    if(ACTIVE_SUBJECT&&STUDY_PLANS[planKey(db&&db.grade||9,ACTIVE_SUBJECT)]) db=STUDY_PLANS[planKey(db&&db.grade||9,ACTIVE_SUBJECT)];
     else if(db&&!allowed.includes(db.subject)) db=null;
     if(db){SHARED_GRADES.cur_grade=Number.isFinite(+saved?.overallCurGrade)?+saved.overallCurGrade:db.cur_grade;SHARED_GRADES.goal_grade=Number.isFinite(+saved?.overallGoalGrade)?+saved.overallGoalGrade:db.goal_grade;Object.keys(STUDY_PLANS).forEach(function(k){STUDY_PLANS[k].cur_grade=SHARED_GRADES.cur_grade;STUDY_PLANS[k].goal_grade=SHARED_GRADES.goal_grade});db.cur_grade=SHARED_GRADES.cur_grade;db.goal_grade=SHARED_GRADES.goal_grade;syncStudentProfile()}
   }catch(e){console.error(e);toast(LANG==='en'?'Could not load your saved data.':'تعذر تحميل بياناتك المحفوظة.','x')}
@@ -631,12 +632,12 @@ async function remoteLoadPlans(){
   try{
     var r=await sb.from(PLAN_TABLE).select('subject_id,data').eq('user_id',SB_USER.id);
     if(r.error)throw r.error;
-    (r.data||[]).forEach(function(row){if(row.subject_id&&row.data&&row.data.v===DATA_VERSION){row.data.grade=normalizeGrade(row.data.grade);STUDY_PLANS[row.subject_id]=row.data}});
+    (r.data||[]).forEach(function(row){if(row.subject_id&&row.data&&row.data.v===DATA_VERSION){row.data.grade=normalizeGrade(row.data.grade);STUDY_PLANS[planKey(row.data.grade,row.data.subject||row.subject_id)]=row.data}});
   }catch(e){console.error(e);toast(LANG==='en'?'Could not load your subject plans.':'تعذر تحميل خطط المواد.','x')}
 }
 async function remoteSavePlan(subject,data){
   if(!backendConfigured()||!SB_USER||!subject||!data)return;
-  var r=await sb.from(PLAN_TABLE).upsert({user_id:SB_USER.id,subject_id:subject,data:data,updated_at:new Date().toISOString()},{onConflict:'user_id,subject_id'});
+  var r=await sb.from(PLAN_TABLE).upsert({user_id:SB_USER.id,subject_id:planKey(data.grade,subject),data:data,updated_at:new Date().toISOString()},{onConflict:'user_id,subject_id'});
   if(r.error)throw r.error;
 }
 async function remoteSaveProfile(){
@@ -648,16 +649,16 @@ async function remoteSaveProfile(){
 async function remoteSave(){
   if(!backendConfigured()||!SB_USER||!db)return;
   try{
-    if(ACTIVE_SUBJECT){STUDY_PLANS[ACTIVE_SUBJECT]=db;await remoteSavePlan(ACTIVE_SUBJECT,db)}
+    if(ACTIVE_SUBJECT){STUDY_PLANS[planKey(db.grade,ACTIVE_SUBJECT)]=db;await remoteSavePlan(ACTIVE_SUBJECT,db)}
     await remoteSaveProfile();
   }catch(e){console.error('Study Rescue sync error:',e);toast(LANG==='en'?'Could not save your plan. Please try again.':'تعذر حفظ خطتك. حاولي مرة أخرى.','x')}
 }
 function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){} clearTimeout(REMOTE_SAVE_TIMER);REMOTE_SAVE_TIMER=setTimeout(remoteSave,350)}
 async function switchPlan(subject){
   if(!SB_USER||!isPlanSubjectAllowed(subject, db&&db.grade||OB.grade))return;
-  if(ACTIVE_SUBJECT&&db){if(SHARED_GRADES.cur_grade==null)SHARED_GRADES.cur_grade=db.cur_grade;if(SHARED_GRADES.goal_grade==null)SHARED_GRADES.goal_grade=db.goal_grade;db.cur_grade=SHARED_GRADES.cur_grade;db.goal_grade=SHARED_GRADES.goal_grade;STUDY_PLANS[ACTIVE_SUBJECT]=db;try{await remoteSavePlan(ACTIVE_SUBJECT,db)}catch(e){console.error(e)}}
+  if(ACTIVE_SUBJECT&&db){if(SHARED_GRADES.cur_grade==null)SHARED_GRADES.cur_grade=db.cur_grade;if(SHARED_GRADES.goal_grade==null)SHARED_GRADES.goal_grade=db.goal_grade;db.cur_grade=SHARED_GRADES.cur_grade;db.goal_grade=SHARED_GRADES.goal_grade;STUDY_PLANS[planKey(db.grade,ACTIVE_SUBJECT)]=db;try{await remoteSavePlan(ACTIVE_SUBJECT,db)}catch(e){console.error(e)}}
   ACTIVE_SUBJECT=subject;
-  if(STUDY_PLANS[subject]){db=STUDY_PLANS[subject];db.cur_grade=SHARED_GRADES.cur_grade==null?db.cur_grade:SHARED_GRADES.cur_grade;db.goal_grade=SHARED_GRADES.goal_grade==null?db.goal_grade:SHARED_GRADES.goal_grade;STUDY_PLANS[subject]=db;syncStudentProfile();try{await remoteSavePlan(subject,db);await remoteSaveProfile()}catch(e){}}
+  if(STUDY_PLANS[planKey(db&&db.grade||OB.grade,subject)]){db=STUDY_PLANS[planKey(db&&db.grade||OB.grade,subject)];db.cur_grade=SHARED_GRADES.cur_grade==null?db.cur_grade:SHARED_GRADES.cur_grade;db.goal_grade=SHARED_GRADES.goal_grade==null?db.goal_grade:SHARED_GRADES.goal_grade;STUDY_PLANS[planKey(db.grade,subject)]=db;syncStudentProfile();try{await remoteSavePlan(subject,db);await remoteSaveProfile()}catch(e){}}
   else {db=null}
   renderDash();
 }
@@ -668,7 +669,7 @@ function startNewPlan(subject){
   obStep=1;obAdv=false;OB.lockSubject=true;
   rOb();go('v-ob');
 }
-function getPlan(subject){return STUDY_PLANS[subject]||null}
+function getPlan(subject){return STUDY_PLANS[planKey(db&&db.grade||OB.grade,subject)]||null}
 function planProgress(pl){if(!pl)return 0;var mins=+pl.minutes||0,need=Math.max(60,(+pl.time_avail||60)*5);return clamp(Math.round(mins/need*100),0,100)}
 function planLabel(subject,en){var x=SUBJ[subject];return x?(en?({ARA:'Arabic',ENG:'English',MAT:'Mathematics',ISL:'Islamic Education',SCI:'Science',SOC:'Social Studies',CHE:'Chemistry',PHY:'Physics',BIO:'Biology'}[subject]||x[0]):x[0]):subject}
 
@@ -775,19 +776,19 @@ async function finishOb(){
   var base=db||STUDY_PLANS[ACTIVE_SUBJECT]||{};
   var created={};
   selected.forEach(function(subject){
-    var old=STUDY_PLANS[subject]||((ACTIVE_SUBJECT===subject)?db:null)||{};
+    var old=STUDY_PLANS[planKey(OB.grade,subject)]||((ACTIVE_SUBJECT===subject&&db&&db.grade===OB.grade)?db:null)||{};
     created[subject]={v:DATA_VERSION,name:OB.name||old.name||base.name||'طالبنا',grade:OB.grade,subject:subject,cur_grade:OB.cur_grade,goal_grade:OB.goal_grade,
       problems:OB.problems.length?OB.problems.slice():['forget'],time_avail:OB.time_avail,exam_date:OB.exam_date,
       routine:old.routine||base.routine||{wake:'06:30',schoolEnd:'14:00',sleep:'22:30'},day_idx:old.day_idx||0,today:null,methods_done:old.methods_done||{},days_done:old.days_done||[],minutes:old.minutes||0,tasks:old.tasks||0,
       semester:old.semester||base.semester||null,weakAreas:old.weakAreas||[],preferences:old.preferences||base.preferences||{},studyHabits:old.studyHabits||{sessionMinutes:0,completedDays:0,consistency:0}};
   });
-  Object.keys(created).forEach(function(subject){STUDY_PLANS[subject]=created[subject]});
+  Object.keys(created).forEach(function(subject){STUDY_PLANS[planKey(OB.grade,subject)]=created[subject]});
   SELECTED_SUBJECTS=Array.from(new Set((SELECTED_SUBJECTS||[]).concat(selected)));
   SHARED_GRADES.cur_grade=OB.cur_grade;SHARED_GRADES.goal_grade=OB.goal_grade;
   Object.keys(created).forEach(function(subject){created[subject].cur_grade=SHARED_GRADES.cur_grade;created[subject].goal_grade=SHARED_GRADES.goal_grade});
-  ACTIVE_SUBJECT=selected[0];db=STUDY_PLANS[ACTIVE_SUBJECT];syncStudentProfile();
+  ACTIVE_SUBJECT=selected[0];db=STUDY_PLANS[planKey(OB.grade,ACTIVE_SUBJECT)];syncStudentProfile();
   try{
-    if(backendConfigured()&&SB_USER){for(var i=0;i<selected.length;i++)await remoteSavePlan(selected[i],STUDY_PLANS[selected[i]]);await remoteSaveProfile()}
+    if(backendConfigured()&&SB_USER){for(var i=0;i<selected.length;i++)await remoteSavePlan(selected[i],STUDY_PLANS[planKey(OB.grade,selected[i])]);await remoteSaveProfile()}
     save();tState();renderDash();toast('تم إنشاء '+toAr(selected.length)+' خطة مستقلة للمواد المختارة.','trophy');
   }catch(err){console.error('New plans save error:',err);save();toast('تم إنشاء الخطط محليًا، لكن تعذر حفظ بعضها على السحابة.','x')}
   OB.lockSubject=false;
@@ -812,7 +813,7 @@ function renderDash(){
   var op=0;T.tasks.forEach(function(t,i){if(!T.done['t'+i])op++});
   var planCards='<div class="wiz-head" style="margin-top:20px"><h1>'+(LANG==='en'?'My Study Plans':'خططي الدراسية')+'</h1><p>'+(LANG==='en'?'Each subject has its own independent plan and progress.':'لكل مادة خطة مستقلة وتقدم مستقل.')+'</p></div><div class="plan-list">';
   planSubjectsForGrade(db.grade).forEach(function(sub){var pl=getPlan(sub),en=LANG==='en';
-    if(pl&&SELECTED_SUBJECTS.indexOf(sub)>=0){var pp=planProgress(pl);
+    if(pl&&pl.grade===normalizeGrade(db.grade)&&SELECTED_SUBJECTS.indexOf(sub)>=0){var pp=planProgress(pl);
       planCards+='<div class="plan-row"><span class="sic">'+ic(SUBJ[sub][1])+'</span><div class="plan-info"><h3>'+planLabel(sub,en)+'</h3><div class="plan-status">'+(en?'Progress':'التقدم')+': '+toAr(pp)+'%</div></div><button class="btn btn-sm btn-primary" data-act="switchplan" data-val="'+sub+'">'+(en?'View Plan':'عرض الخطة')+'</button></div>';
     }else{
       planCards+='<div class="plan-row"><span class="sic">'+ic(SUBJ[sub][1])+'</span><div class="plan-info"><h3>'+planLabel(sub,en)+'</h3><div class="plan-status">'+(en?'No plan yet':'لا توجد خطة بعد')+'</div></div><button class="btn btn-sm" data-act="newplan" data-val="'+sub+'">'+(en?'Create Plan':'إنشاء خطة')+'</button></div>';
