@@ -149,6 +149,12 @@ input[type=range]::-moz-range-thumb{width:27px;height:27px;border-radius:50%;bac
 .coach-h .cav{width:38px;height:38px;border-radius:50%;border:1.5px solid var(--ink);background:var(--hl);display:grid;place-items:center;box-shadow:2px 2px 0 var(--ink)}
 .cmsg{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1.5px dashed var(--ink-15);font-size:.92rem}
 .cmsg:last-child{border:none}
+.coach-issue{border:1.5px solid var(--ink-15);border-radius:10px;background:var(--paper);margin:9px 0;overflow:hidden}
+.coach-issue summary{display:flex;align-items:center;gap:9px;padding:11px 13px;cursor:pointer;font-weight:700;list-style:none}
+.coach-issue summary::-webkit-details-marker{display:none}
+.coach-issue summary:after{content:'＋';margin-inline-start:auto;color:var(--accent);font-size:1.1rem}
+.coach-issue[open] summary:after{content:'−'}
+.coach-issue .coach-advice{padding:0 14px 13px 42px;font-size:.92rem;line-height:1.8;color:#33291B}
 .cmsg svg{margin-top:5px;color:var(--accent);flex:none}
 .today{padding:26px 0 80px}
 .dhead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}
@@ -777,15 +783,17 @@ async function finishOb(){
 }
 
 function cmsgs(){
-  var p=coachProfile(),r=coachRecommendation(),o=[],en=LANG==='en';
-  if(p.days!==null&&p.days<=7)o.push(['zap',en?(p.days===1?'Exam tomorrow — exam preparation is the priority now':'Exam in '+p.days+' days — exam preparation is the priority now'):('متبقي '+toAr(p.days)+' أيام — الأولوية الآن للاستعداد للاختبار')]);
-  o.push(['bot',r.text]);
-  if(p.progress>=70)o.push(['up',en?'Your progress is '+p.progress+'% — we will improve task quality instead of adding unnecessary work':'تقدمك '+toAr(p.progress)+'% — سنرفع جودة المهام بدل زيادة عددها بلا حاجة']);
-  else if(p.problems&&p.problems.length){
-    var problemNames=p.problems.map(function(id){var item=PROBLEMS.find(function(x){return x.id===id});return item?item.lab:id});
-    o.push(['target',en?'Your plan considers all the challenges you selected: '+problemNames.join(', ')+'. Advice and review tasks will address these areas.':'خطتك تراعي كل التحديات التي اخترتها: '+problemNames.join('، ')+'. وستتوزع النصائح والمهام على هذه الجوانب كلها.']);
-  }else o.push(['target',en?'Your goal is '+p.goal+'% — your plan changes with your grade, time, and challenge':'هدفك '+toAr(p.goal)+'% — خطتك تتغير حسب صفك ووقتك ومشكلتك']);
-  return o.slice(0,3);
+  var p=coachProfile(),o=[],en=LANG==='en';
+  if(p.days!==null&&p.days<=7)o.push({kind:'note',icon:'zap',text:en?(p.days===1?'Exam tomorrow — exam preparation is the priority now':'Exam in '+p.days+' days — exam preparation is the priority now'):('متبقي '+toAr(p.days)+' أيام — الأولوية الآن للاستعداد للاختبار')});
+  var selected=(p.problems&&p.problems.length)?p.problems:[p.problem||'forget'];
+  selected.forEach(function(id){
+    var item=PROBLEMS.find(function(x){return x.id===id});
+    var one=Object.assign({},p,{problem:id,problems:[id]});
+    var advice=coachProblemAdvice(one);
+    o.push({kind:'issue',icon:'target',title:item?(en?(item.enLab||item.lab):item.lab):(en?'Selected challenge':'المشكلة المختارة'),text:advice});
+  });
+  if(p.progress>=70)o.push({kind:'note',icon:'up',text:en?'Your progress is '+p.progress+'% — we will improve task quality instead of adding unnecessary work':'تقدمك '+toAr(p.progress)+'% — سنرفع جودة المهام بدل زيادة عددها بلا حاجة'});
+  return o;
 }
 function renderDash(){
   if(!db){start();return}
@@ -806,7 +814,7 @@ function renderDash(){
   +'<div class="lvl-side"><b>'+tx('هدفك: ','Goal: ')+toAr(db.goal_grade)+' — '+toAr(db.minutes)+' '+tx('دقيقة مذاكرة','study minutes')+'</b>'
   +'<div class="pblocks">'+blocks(p)+'</div><span class="plab">'+tx('تقدمك: ','Progress: ')+toAr(p)+'%</span></div></div>'
   +'<div class="card coach"><div class="coach-h"><span class="cav">'+ic('bot')+'</span> Study Coach</div>'
-  +cmsgs().map(function(m){return '<div class="cmsg">'+ic(m[0])+'<span>'+m[1]+'</span></div>'}).join('')+'</div>'
+  +cmsgs().map(function(m){if(m.kind==='issue')return '<details class="coach-issue"><summary>'+ic(m.icon)+'<span>'+esc(m.title)+'</span></summary><div class="coach-advice">'+esc(m.text)+'</div></details>';return '<div class="cmsg">'+ic(m.icon)+'<span>'+esc(m.text)+'</span></div>'}).join('')+'</div>'
   +'<div class="tiles">'
   +'<div class="tile card pri" data-act="today"><span class="tic">'+ic('target')+'</span><b>'+tx('ماذا أدرس اليوم؟','What should I study today?')+'</b><span>'+(op?toAr(op)+' '+tx('مهام','tasks')+' · '+toAr(T.tasks.reduce(function(a,t){return a+t.m},0))+' '+tx('دقيقة','minutes'):tx('أنجزت!','Done!'))+'</span></div>'
   +'<div class="tile card" data-act="page" data-val="planner"><span class="tic">'+ic('cal')+'</span><b>'+tx('خطتي','My Plan')+'</b><span>'+tx('الجدول والروتين','Schedule & routine')+'</span></div>'
