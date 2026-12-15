@@ -630,14 +630,14 @@ async function remoteLoadPlans(){
   STUDY_PLANS={};
   if(!backendConfigured()||!SB_USER)return;
   try{
-    var r=await sb.from(PLAN_TABLE).select('subject_id,data').eq('user_id',SB_USER.id);
+    var r=await sb.from(PLAN_TABLE).select('grade,subject_id,data').eq('user_id',SB_USER.id);
     if(r.error)throw r.error;
-    (r.data||[]).forEach(function(row){if(row.subject_id&&row.data&&row.data.v===DATA_VERSION){row.data.grade=normalizeGrade(row.data.grade);STUDY_PLANS[planKey(row.data.grade,row.data.subject||row.subject_id)]=row.data}});
+    (r.data||[]).forEach(function(row){if(row.subject_id&&row.data&&row.data.v===DATA_VERSION){row.data.grade=normalizeGrade(row.grade||row.data.grade);row.data.subject=row.subject_id;STUDY_PLANS[planKey(row.data.grade,row.subject_id)]=row.data}});
   }catch(e){console.error(e);toast(LANG==='en'?'Could not load your subject plans.':'تعذر تحميل خطط المواد.','x')}
 }
 async function remoteSavePlan(subject,data){
   if(!backendConfigured()||!SB_USER||!subject||!data)return;
-  var r=await sb.from(PLAN_TABLE).upsert({user_id:SB_USER.id,subject_id:planKey(data.grade,subject),data:data,updated_at:new Date().toISOString()},{onConflict:'user_id,subject_id'});
+  var r=await sb.from(PLAN_TABLE).upsert({user_id:SB_USER.id,grade:normalizeGrade(data.grade),subject_id:subject,data:data,updated_at:new Date().toISOString()},{onConflict:'user_id,grade,subject_id'});
   if(r.error)throw r.error;
 }
 async function remoteSaveProfile(){
