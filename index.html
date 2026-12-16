@@ -683,30 +683,10 @@ async function switchPlan(subject){
   else {db=null}
   renderDash();
 }
-async function startNewPlan(subject){
+function startNewPlan(subject){
   if(!isPlanSubjectAllowed(subject, db&&db.grade||OB.grade))return;
   var base=db||STUDY_PLANS[ACTIVE_SUBJECT]||{};
-  var keepName=base.name||'';
-  var keepGrade=normalizeGrade(base.grade||OB.grade);
-  if(!window.confirm('بدء خطة جديدة سيمسح جميع الخطط المحفوظة لكل المواد والصفوف. هل تريد المتابعة؟'))return;
-  clearTimeout(REMOTE_SAVE_TIMER);
-  if(backendConfigured()&&SB_USER){
-    try{
-      var removed=await sb.from(PLAN_TABLE).delete().eq('user_id',SB_USER.id);
-      if(removed.error)throw removed.error;
-    }catch(err){
-      console.error('Clear study plans error:',err);
-      toast('تعذر حذف الخطط المحفوظة. لم يتم بدء خطة جديدة.','x');
-      return;
-    }
-  }
-  STUDY_PLANS={};
-  SELECTED_SUBJECTS=[];
-  ACTIVE_SUBJECT=null;
-  SHARED_GRADES={cur_grade:null,goal_grade:null};
-  db=null;
-  try{localStorage.removeItem(KEY)}catch(e){}
-  OB={grade:keepGrade,subject:subject,subjects:[subject],cur_grade:65,goal_grade:85,problems:[],time_avail:60,exam_date:null,etype:'none',name:keepName};
+  OB={grade:normalizeGrade(base.grade),subject:subject,subjects:[subject],cur_grade:base.cur_grade||65,goal_grade:base.goal_grade||85,problems:(base.problems||[]).slice(),time_avail:base.time_avail||60,exam_date:null,etype:'none',name:base.name||''};
   obStep=1;obAdv=false;OB.lockSubject=true;
   rOb();go('v-ob');
 }
@@ -1116,7 +1096,12 @@ function rGoal(){
   +[70,80,85,90,95].filter(function(g){return g>db.cur_grade}).map(function(g){return '<button class="opt card g-opt" data-act="setgoal" data-val="'+g+'" style="width:100%;margin-bottom:8px;'+(g===db.goal_grade?'border-color:var(--green);background:var(--green-soft)':'')+'">'+tx('الوصول إلى ','Reach ')+toAr(g)+'</button>'}).join('')+'</div>';
   go('v-goal');
 }
-function start(){if(!SB_USER){showAuth('login');return}OB.subjects=[];OB.subject='';obStep=0;rOb();go('v-ob')}
+function start(name){
+  if(!SB_USER){showAuth('login');return}
+  var savedName=name||OB.name||(SB_USER.user_metadata&&SB_USER.user_metadata.name)||'';
+  OB={grade:9,subject:'',subjects:[],cur_grade:65,goal_grade:85,problems:[],time_avail:60,exam_date:null,etype:'none',name:savedName};
+  obStep=0;obAdv=false;OB.lockSubject=false;rOb();go('v-ob');
+}
 
 /* ===== Study Rescue: learning evidence, topic mastery and user-authored advice ===== */
 function ensureLearning(){
@@ -1359,14 +1344,14 @@ function ACT(a,v,t){
           if(backendConfigured()&&SB_USER){
             var removed=await sb.from(PLAN_TABLE).delete().eq('user_id',SB_USER.id);
             if(removed.error)throw removed.error;
-            var profile={v:DATA_VERSION,name:keepName,grade:keepGrade};
-            var saved=await sb.from('student_data').upsert({user_id:SB_USER.id,data:profile,updated_at:new Date().toISOString()},{onConflict:'user_id'});
-            if(saved.error)throw saved.error;
+            var profileRemoved=await sb.from('student_data').delete().eq('user_id',SB_USER.id);
+            if(profileRemoved.error)throw profileRemoved.error;
           }
           STUDY_PLANS={};SELECTED_SUBJECTS=[];ACTIVE_SUBJECT=null;
           SHARED_GRADES={cur_grade:null,goal_grade:null};db=null;
           try{localStorage.removeItem(KEY)}catch(e){}
-          start();
+          OB={grade:9,subject:'',subjects:[],cur_grade:65,goal_grade:85,problems:[],time_avail:60,exam_date:null,etype:'none',name:keepName};
+          start(keepName);
           toast('تم مسح جميع الخطط. ابدأ خطة جديدة الآن.','check');
         }catch(err){
           console.error('Reset all plans error:',err);
