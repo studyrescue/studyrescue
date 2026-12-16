@@ -582,6 +582,8 @@ function genToday(){
   db.rescueTasks=Array.isArray(db.rescueTasks)?db.rescueTasks:[];
   var carry=[],left=[];db.rescueTasks.forEach(function(t){if(tot+t.m<=a){carry.push(Object.assign({},t,{rescue:true}));tot+=t.m}else left.push(t)});
   db.rescueTasks=left;kept=carry.concat(kept);
+  var usedMinutes=kept.reduce(function(sum,t){return sum+(+t.m||0)},0),remainingMinutes=Math.max(0,Math.floor(a-usedMinutes));
+  if(remainingMinutes){var targetIndex=kept.findIndex(function(t){return !t.rescue&&t.k!=='rest'});if(targetIndex<0)targetIndex=kept.findIndex(function(t){return t.k!=='rest'});if(targetIndex>=0)kept[targetIndex].m=(+kept[targetIndex].m||0)+remainingMinutes;else kept.push({k:'review',m:remainingMinutes,t:'مراجعة قصيرة',d:'استخدم الوقت المتبقي لتثبيت ما تعلمته'});}
   db.today={day:db.day_idx,done:{},tasks:kept};syncStudentProfile();save();
 }
 function tState(){if(!db.today||db.today.day!==db.day_idx)genToday();return db.today}
@@ -1106,7 +1108,7 @@ function rProg(){
   weekDays.forEach(function(day){var bh=day.minutes?Math.max(6,Math.round(day.minutes/maxWeek*72)):3;weekHtml+='<div style="flex:1;text-align:center;min-width:0"><div class="muted" style="font-size:.7rem;margin-bottom:4px">'+(day.minutes?toAr(day.minutes):'—')+'</div><div style="height:'+bh+'px;background:var(--accent);opacity:'+(day.minutes?'.9':'.18')+';border-radius:7px 7px 3px 3px"></div><div class="muted" style="font-size:.72rem;margin-top:5px">'+day.label+'</div></div>'});
   weekHtml+='</div><p class="muted small" style="margin-top:10px">'+tx('يعرض هذا الملخص وقت الجلسات المسجلة خلال الأيام السبعة الأخيرة في هذه المادة.','This summary shows recorded study-session time for this subject over the last seven days.')+'</p></div>';
   document.getElementById('progBox').innerHTML+=weekHtml;
-  var topicTotal=learn.topics.length,topicDone=learn.topics.filter(function(x){return x.status==='mastered'}).length,latest=learn.sessions.length?learn.sessions[learn.sessions.length-1]:null;
+  var masteryLessons=learn.lessons,topicTotal=masteryLessons.length,topicDone=masteryLessons.filter(function(x){return x.status==='done'}).length,latest=learn.sessions.length?learn.sessions[learn.sessions.length-1]:null;
   var mastery=topicTotal?Math.round(topicDone/topicTotal*100):0;
   document.getElementById('progBox').innerHTML+='<div class="card dsec" style="margin-top:12px"><h3>'+tx('إتقان الموضوعات','Topic mastery')+'</h3><div class="pblocks">'+blocks(mastery)+'</div><b>'+toAr(mastery)+'% · '+toAr(topicDone)+' / '+toAr(topicTotal)+' '+tx('موضوع متقن','topics mastered')+'</b><p class="muted small">'+tx('الأخطاء المسجلة: ','Recorded mistakes: ')+toAr(learn.errors.length)+(latest?' · '+tx('آخر تقييم للفهم: ','Latest understanding: ')+toAr(latest.understanding)+'/5':'')+'</p><button class="btn btn-sm btn-primary" data-act="page" data-val="learning">'+tx('فتح سجل التعلم','Open learning tracker')+'</button></div>';
   var dated=learn.sessions.filter(function(x){return x.understanding&&x.date;});var first=dated.length?dated[0]:null,lastRated=dated.length?dated[dated.length-1]:null;
