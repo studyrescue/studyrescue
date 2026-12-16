@@ -683,10 +683,30 @@ async function switchPlan(subject){
   else {db=null}
   renderDash();
 }
-function startNewPlan(subject){
+async function startNewPlan(subject){
   if(!isPlanSubjectAllowed(subject, db&&db.grade||OB.grade))return;
   var base=db||STUDY_PLANS[ACTIVE_SUBJECT]||{};
-  OB={grade:normalizeGrade(base.grade),subject:subject,subjects:[subject],cur_grade:base.cur_grade||65,goal_grade:base.goal_grade||85,problems:(base.problems||[]).slice(),time_avail:base.time_avail||60,exam_date:null,etype:'none',name:base.name||''};
+  var keepName=base.name||'';
+  var keepGrade=normalizeGrade(base.grade||OB.grade);
+  if(!window.confirm('بدء خطة جديدة سيمسح جميع الخطط المحفوظة لكل المواد والصفوف. هل تريد المتابعة؟'))return;
+  clearTimeout(REMOTE_SAVE_TIMER);
+  if(backendConfigured()&&SB_USER){
+    try{
+      var removed=await sb.from(PLAN_TABLE).delete().eq('user_id',SB_USER.id);
+      if(removed.error)throw removed.error;
+    }catch(err){
+      console.error('Clear study plans error:',err);
+      toast('تعذر حذف الخطط المحفوظة. لم يتم بدء خطة جديدة.','x');
+      return;
+    }
+  }
+  STUDY_PLANS={};
+  SELECTED_SUBJECTS=[];
+  ACTIVE_SUBJECT=null;
+  SHARED_GRADES={cur_grade:null,goal_grade:null};
+  db=null;
+  try{localStorage.removeItem(KEY)}catch(e){}
+  OB={grade:keepGrade,subject:subject,subjects:[subject],cur_grade:65,goal_grade:85,problems:[],time_avail:60,exam_date:null,etype:'none',name:keepName};
   obStep=1;obAdv=false;OB.lockSubject=true;
   rOb();go('v-ob');
 }
