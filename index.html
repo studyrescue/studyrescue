@@ -559,16 +559,16 @@ function genToday(){
   var urgent=x!==null&&x<=7;
   var focus={forget:['استرجاع ما تعلمته','أغلق الدرس واكتب ما تتذكره ثم صحح الفجوات'],lowgrades:['تطبيق وتحليل الأخطاء','حل أسئلة ثم سجّل سبب كل خطأ'],start:['بداية صغيرة','اختر جزءًا واحدًا واضحًا وابدأ به'],distract:['جلسة بلا مشتتات','أبعد الهاتف وحدد مهمة واحدة'],delay:['إنهاء خطوة مؤجلة','قسّم المهمة وابدأ بأول خطوة'],examerr:['تدريب على أسئلة الاختبار','حل بهدوء وبوقت محدد ثم حلل الأخطاء'],nosched:['جلسة مرنة منظمة','حدد أولوية واحدة ووقتًا واضحًا']};
   var f=focus[primary]||focus.forget;
-  var learning=ensureLearning(),lastLearning=learning.sessions.length?learning.sessions[learning.sessions.length-1]:null,lastMistake=learning.errors.length?learning.errors[learning.errors.length-1]:null,weakTopic=learning.topics.filter(function(z){return z.status!=='mastered'})[0];
-  if(lastLearning&&lastLearning.understanding&&lastLearning.understanding<=2)f=['إعادة فهم '+(weakTopic?weakTopic.name:sub),'ارجع إلى الأساسيات وجرّب شرحًا مختلفًا ثم طبّق على سؤال واحد'];
-  else if(lastLearning&&lastLearning.confidence&&lastLearning.confidence<=2)f=['تطبيق تدريجي في '+sub,'ابدأ بمثال محلول ثم حل سؤالًا مشابهًا بنفسك'];
-  else if(lastMistake)f=['مراجعة خطأ: '+lastMistake.topic,'راجع سبب الخطأ المسجل ثم طبّق التصحيح على سؤال مشابه'];
-  else if(weakTopic)f=['مراجعة موضوع: '+weakTopic.name,'خصص وقتًا لفهم هذا الموضوع قبل الانتقال إلى غيره'];
-  if(x!==null&&x<=1){ts.push({k:'review',m:Math.min(15,session),t:'مراجعة أهم النقاط',d:'راجع الملخصات والعناوين والقوانين أو المصطلحات المهمة؛ لا تبدأ موضوعًا جديدًا.'});}
-  else if(x!==null&&x<=3){ts.push({k:'review',m:Math.min(20,session),t:'تركيز على أهم أجزاء الاختبار',d:'اختر الأجزاء الأعلى أولوية وراجعها باسترجاع نشط قبل الانتقال للأسئلة.'});}
+  var learning=ensureLearning(),lastLearning=learning.sessions.length?learning.sessions[learning.sessions.length-1]:null,lastMistake=learning.errors.length?learning.errors[learning.errors.length-1]:null,weakTopic=learning.lessons.filter(function(z){return z.status!=='done'}).find(function(z){return(z.weaknesses||'').trim()})||learning.lessons.filter(function(z){return z.status!=='done'})[0];
+  if(lastLearning&&lastLearning.understanding&&lastLearning.understanding<=2)f=['إعادة فهم '+(weakTopic?weakTopic.name:sub),'ارجع إلى الأساسيات، واستعن بشرح مختلف، ثم طبّق على سؤال واحد.'];
+  else if(lastLearning&&lastLearning.confidence&&lastLearning.confidence<=2)f=['تطبيق تدريجي في '+sub,'ابدأ بمثال محلول، ثم حل سؤالًا مشابهًا بنفسك.'];
+  else if(lastMistake)f=['مراجعة خطأ: '+lastMistake.topic,'راجع سبب الخطأ والتصحيح الذي سجلته، ثم طبّقه على سؤال مشابه.'];
+  else if(weakTopic)f=['مراجعة درس: '+weakTopic.name,(weakTopic.weaknesses?'ابدأ بنقطة الضعف: '+weakTopic.weaknesses:weakTopic.goals?'اعمل على هدف الدرس: '+weakTopic.goals:weakTopic.important?'راجع النقاط المهمة: '+weakTopic.important:'خصص وقتًا لفهم هذا الدرس قبل الانتقال إلى غيره.')];
+  if(x!==null&&x<=1){ts.push({k:'review',m:Math.min(15,session),t:'مراجعة أهم النقاط',d:'راجع الملخصات والعناوين والقوانين أو المصطلحات المهمة، وركّز على الدروس غير المكتملة؛ لا تبدأ موضوعًا جديدًا.'});}
+  else if(x!==null&&x<=3){ts.push({k:'review',m:Math.min(20,session),t:weakTopic?'مراجعة '+weakTopic.name:'تركيز على أهم أجزاء الاختبار',d:weakTopic?(weakTopic.weaknesses||weakTopic.goals||'راجع هذا الدرس واسترجع أفكاره الأساسية.'):'اختر الأجزاء الأعلى أولوية وراجعها باسترجاع نشط قبل الانتقال للأسئلة.'});}
   else{ts.push({k:'concept',m:session,t:f[0],d:f[1]});}
   if(a>=30){ts.push({k:'rest',m:Math.min(10,br),t:'استراحة قصيرة',d:'ابتعد عن الشاشة قليلًا'});}
-  if(a>=60){var practiceTitle=x!==null&&x<=7?'حل أسئلة بنمط الاختبار':chosen.indexOf('lowgrades')>=0?'تطبيق وتحليل الأخطاء':chosen.indexOf('examerr')>=0?'تدريب بزمن':'تطبيق في '+sub;var practiceDesc=x!==null&&x<=3?'حل مجموعة قصيرة دون الرجوع للكتاب، ثم صحح الإجابات وراجع سبب كل خطأ.':'طبّق على ما فهمته، وسجّل أي خطأ وسببه';ts.push({k:'practice',m:Math.min(a>=180?40:a>=120?30:20,Math.max(15,session)),t:practiceTitle,d:practiceDesc});}
+  if(a>=60){var practiceTitle=x!==null&&x<=7?'حل أسئلة بنمط الاختبار':chosen.indexOf('lowgrades')>=0?'تطبيق وتحليل الأخطاء':chosen.indexOf('examerr')>=0?'تدريب بزمن':'تطبيق في '+sub;var practiceDesc=x!==null&&x<=3?'حل مجموعة قصيرة دون الرجوع للكتاب، ثم صحح الإجابات وراجع سبب كل خطأ.':lastMistake?'طبّق التصحيح الذي سجلته في سجل الأخطاء على سؤال مشابه.':'طبّق على ما فهمته، وسجّل أي خطأ وسببه';ts.push({k:'practice',m:Math.min(a>=180?40:a>=120?30:20,Math.max(15,session)),t:practiceTitle,d:practiceDesc});}
   if(chosen.length>1&&a>=90){var secondary=chosen[1],secondaryFocus=focus[secondary]||focus.forget;ts.push({k:'method',m:Math.min(20,Math.max(10,Math.floor(a/8))),t:'معالجة مشكلة أخرى: '+secondaryFocus[0],d:secondaryFocus[1]});}
   if(chosen.length>2&&a>=150){var third=chosen[2],thirdFocus=focus[third]||focus.forget;ts.push({k:'method',m:Math.min(15,Math.max(10,Math.floor(a/10))),t:'خطوة إضافية: '+thirdFocus[0],d:thirdFocus[1]});}
 
