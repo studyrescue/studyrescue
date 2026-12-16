@@ -579,6 +579,9 @@ function genToday(){
   if(urgent){ts=ts.map(function(t){if(t.k==='concept')t.d+=' — الأولوية لما سيخدم الاختبار القادم.';return t;});}
   var tot=0,kept=[];ts.forEach(function(t){if(tot+t.m<=a){kept.push(t);tot+=t.m}});
   if(!kept.length)kept=[{k:'review',m:Math.min(10,a),t:'مراجعة قصيرة',d:'مهمة واحدة تناسب وقتك اليوم'}];
+  db.rescueTasks=Array.isArray(db.rescueTasks)?db.rescueTasks:[];
+  var carry=[],left=[];db.rescueTasks.forEach(function(t){if(tot+t.m<=a){carry.push(Object.assign({},t,{rescue:true}));tot+=t.m}else left.push(t)});
+  db.rescueTasks=left;kept=carry.concat(kept);
   db.today={day:db.day_idx,done:{},tasks:kept};syncStudentProfile();save();
 }
 function tState(){if(!db.today||db.today.day!==db.day_idx)genToday();return db.today}
@@ -920,6 +923,7 @@ function rToday(){
   +'<div class="gold" style="margin:10px 0"><b>'+tx('أولوية اليوم','Today’s priority')+'</b><p>'+esc(adaptiveStudyPrompt())+'</p></div>'
   +T.tasks.map(function(t,i){var dn=!!T.done['t'+i],x=taskDisplay(t);return '<div class="taskrow" data-act="stask" data-val="'+i+'"><span class="tkic">'+ic(TIC[t.k]||'check')+'</span><span class="tk-t"><b>'+esc(x.t)+'</b><span>'+esc(x.d)+'</span></span><span class="tks'+(dn?' done':'')+'">'+toAr(t.m)+' '+tx('د','min')+' · '+(dn?tx('مكتمل','Completed'):tx('ابدأ','Start'))+'</span></div>'}).join('')
   +'<div class="dtip">'+ic('bulb')+'<span>'+(LANG==='en'?(tp.te+' <b>'+tp.ae+'</b>'):(tp.t+' <b>'+tp.a+'</b>'))+'</span></div>'
+  +(T.tasks.some(function(t,i){return !T.done['t'+i]})?'<button class="btn btn-lg btn-block" data-act="rescue" style="margin-top:12px">'+ic('repeat')+' '+tx('ترحيل المهام غير المكتملة إلى اليوم التالي','Move unfinished tasks to tomorrow')+'</button>':'')
   +'<button class="btn btn-primary btn-lg btn-block" data-act="daydone" style="margin-top:14px">'+ic('check')+' '+tx('أنهيت اليوم','Finish today')+'</button></div>';
   go('v-today');
 }
@@ -1368,6 +1372,14 @@ function ACT(a,v,t){
   if(a==='tog'){tog();return}
   if(a==='tdone'){if(!RUN)return;sp();RUN.cb();return}
   if(a==='tout'){sp();RUN=null;go('v-dash');return}
+  if(a==='rescue'){
+    var RT=tState(),pending=RT.tasks.filter(function(task,i){return !RT.done['t'+i]});
+    if(!pending.length){toast('لا توجد مهام متبقية لنقلها.','check');return}
+    db.rescueTasks=Array.isArray(db.rescueTasks)?db.rescueTasks:[];
+    pending.forEach(function(task){db.rescueTasks.push({k:task.k,m:task.m,t:task.t,d:task.d||''})});
+    RT.tasks.forEach(function(task,i){if(!RT.done['t'+i])RT.done['t'+i]=1});
+    save();toast('تم حفظ المهام المتبقية لليوم التالي.','check');rToday();return
+  }
   if(a==='daydone'){
     db.days_done.push(todayKey());db.day_idx++;db.today=null;TIPX=null;db.studyHabits=db.studyHabits||{};db.studyHabits.completedDays=db.days_done.length;db.studyHabits.consistency=streak();syncStudentProfile();
     save();toast('أنهيت يومك','trophy');renderDash();return}
