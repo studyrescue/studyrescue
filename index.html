@@ -564,10 +564,11 @@ function genToday(){
   else if(lastLearning&&lastLearning.confidence&&lastLearning.confidence<=2)f=['تطبيق تدريجي في '+sub,'ابدأ بمثال محلول ثم حل سؤالًا مشابهًا بنفسك'];
   else if(lastMistake)f=['مراجعة خطأ: '+lastMistake.topic,'راجع سبب الخطأ المسجل ثم طبّق التصحيح على سؤال مشابه'];
   else if(weakTopic)f=['مراجعة موضوع: '+weakTopic.name,'خصص وقتًا لفهم هذا الموضوع قبل الانتقال إلى غيره'];
-  if(urgent&&x<=3){ts.push({k:'review',m:Math.min(15,session),t:'مراجعة أعلى نقطة ضعف',d:'ابدأ بأكثر جزء تحتاجه في '+sub});}
+  if(x!==null&&x<=1){ts.push({k:'review',m:Math.min(15,session),t:'مراجعة أهم النقاط',d:'راجع الملخصات والعناوين والقوانين أو المصطلحات المهمة؛ لا تبدأ موضوعًا جديدًا.'});}
+  else if(x!==null&&x<=3){ts.push({k:'review',m:Math.min(20,session),t:'تركيز على أهم أجزاء الاختبار',d:'اختر الأجزاء الأعلى أولوية وراجعها باسترجاع نشط قبل الانتقال للأسئلة.'});}
   else{ts.push({k:'concept',m:session,t:f[0],d:f[1]});}
   if(a>=30){ts.push({k:'rest',m:Math.min(10,br),t:'استراحة قصيرة',d:'ابتعد عن الشاشة قليلًا'});}
-  if(a>=60){var practiceTitle=chosen.indexOf('lowgrades')>=0?'تطبيق وتحليل الأخطاء':chosen.indexOf('examerr')>=0?'تدريب بزمن':'تطبيق في '+sub;ts.push({k:'practice',m:Math.min(a>=180?40:a>=120?30:20,Math.max(15,session)),t:practiceTitle,d:'طبّق على ما فهمته، وسجّل أي خطأ وسببه'});}
+  if(a>=60){var practiceTitle=x!==null&&x<=7?'حل أسئلة بنمط الاختبار':chosen.indexOf('lowgrades')>=0?'تطبيق وتحليل الأخطاء':chosen.indexOf('examerr')>=0?'تدريب بزمن':'تطبيق في '+sub;var practiceDesc=x!==null&&x<=3?'حل مجموعة قصيرة دون الرجوع للكتاب، ثم صحح الإجابات وراجع سبب كل خطأ.':'طبّق على ما فهمته، وسجّل أي خطأ وسببه';ts.push({k:'practice',m:Math.min(a>=180?40:a>=120?30:20,Math.max(15,session)),t:practiceTitle,d:practiceDesc});}
   if(chosen.length>1&&a>=90){var secondary=chosen[1],secondaryFocus=focus[secondary]||focus.forget;ts.push({k:'method',m:Math.min(20,Math.max(10,Math.floor(a/8))),t:'معالجة مشكلة أخرى: '+secondaryFocus[0],d:secondaryFocus[1]});}
   if(chosen.length>2&&a>=150){var third=chosen[2],thirdFocus=focus[third]||focus.forget;ts.push({k:'method',m:Math.min(15,Math.max(10,Math.floor(a/10))),t:'خطوة إضافية: '+thirdFocus[0],d:thirdFocus[1]});}
 
@@ -686,7 +687,7 @@ async function switchPlan(subject){
 function startNewPlan(subject){
   if(!isPlanSubjectAllowed(subject, db&&db.grade||OB.grade))return;
   var base=db||STUDY_PLANS[ACTIVE_SUBJECT]||{};
-  OB={grade:normalizeGrade(base.grade),subject:subject,subjects:[subject],cur_grade:base.cur_grade||65,goal_grade:base.goal_grade||85,problems:(base.problems||[]).slice(),time_avail:base.time_avail||60,exam_date:null,etype:'none',name:base.name||''};
+  OB={grade:normalizeGrade(base.grade),subject:subject,subjects:[subject],cur_grade:base.cur_grade||65,goal_grade:base.goal_grade||85,problems:(base.problems||[]).slice(),time_avail:base.time_avail||60,exam_date:null,exam_dates:{},etype:'none',name:base.name||''};
   obStep=1;obAdv=false;OB.lockSubject=true;
   rOb();go('v-ob');
 }
@@ -740,8 +741,9 @@ function home(){
   h+='<section class="band"><div class="wrap"><h2>ضعفك الحالي ليس حكمًا نهائيًا — <span>إنه نقطة انطلاق.</span></h2><p>اضغط ابدأ الآن واحصل على خطتك خلال دقائق.</p><button class="btn btn-lg" data-act="start">ابدأ الآن '+ic('arrl')+'</button></div></section>';
   document.getElementById('homeBox').innerHTML=h;initSlider();
 }
-var OBS=[['grade','الصف','في أي صف تدرس؟'],['subject','المواد','ما المواد التي تريد رفع مستواك فيها؟'],['cur_grade','معدلي الحالي','ما معدلك الحالي العام في جميع المواد؟'],['goal_grade','معدلي المستهدف','إلى كم تريد رفع معدلك العام في جميع المواد؟'],['problems','مشكلتي','ما المشكلات التي تواجهك؟'],['time_avail','وقتي','كم وقتًا يوميًا؟'],['name','اسمك','كيف نناديك؟']];
+var OBS=[['grade','الصف','في أي صف تدرس؟'],['subject','المواد','ما المواد التي تريد رفع مستواك فيها؟'],['exam_dates','الاختبارات','متى اختبار كل مادة؟'],['cur_grade','معدلي الحالي','ما معدلك الحالي العام في جميع المواد؟'],['goal_grade','معدلي المستهدف','إلى كم تريد رفع معدلك العام في جميع المواد؟'],['problems','مشكلتي','ما المشكلات التي تواجهك؟'],['time_avail','وقتي','كم وقتًا يوميًا؟'],['name','اسمك','كيف نناديك؟']];
 function rOb(){
+  OB.exam_dates=OB.exam_dates||{};
   var T=OBS.length;
   var h='<div class="wiz-bar"><button class="btn btn-sm" data-act="obback">'+ic('arrr')+'</button><span class="wcount">'+toAr(obStep+1)+' من '+toAr(T)+'</span></div>'
   +'<div class="stepper"><div class="sn-track"></div><div class="sn-prog" style="width:'+(obStep/T*88)+'%"></div>';
@@ -751,7 +753,13 @@ function rOb(){
   var b=document.getElementById('obBody'),k=OBS[obStep][0];
   var q='<div class="wiz-q"><h2>'+OBS[obStep][2]+'</h2></div>';
   if(OB.lockSubject)q='<div class="wiz-q"><h2>المادة</h2><p class="muted">سننشئ خطة مستقلة لهذه المادة.</p></div>';
-  if(k==='grade'){
+  if(k==='exam_dates'){
+    OB.exam_dates=OB.exam_dates||{};
+    var dateSubjects=OB.lockSubject?[OB.subject]:(OB.subjects||[]);
+    q+='<p class="muted" style="margin:0 0 12px">حدد موعد كل اختبار على حدة. يمكنك ترك أي مادة دون تاريخ إذا لم يُحدد موعدها بعد.</p><div style="display:grid;gap:12px">';
+    dateSubjects.forEach(function(sub){var val=OB.exam_dates[sub]||((OB.subject===sub&&OB.exam_date)||'');q+='<div class="card dsec" style="padding:14px"><div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><span class="sic">'+ic(SUBJ[sub][1])+'</span><b>'+SUBJ[sub][0]+'</b></div><label class="small" for="exam_'+sub+'">موعد الاختبار</label><input class="txtin" id="exam_'+sub+'" data-exam-sub="'+sub+'" type="date" min="'+todayISO()+'" value="'+val+'"><p class="muted small" style="margin:7px 0 0">اتركه فارغًا إذا لم يُحدد بعد.</p></div>'});
+    q+='</div><div class="wiz-foot"><span></span><button class="btn btn-primary" data-act="obnext">التالي</button></div>';
+  }else if(k==='grade'){
     q+='<div class="grid2">'+[9,10,11,12].map(function(g){return '<button class="opt card g-opt" data-act="obopt" data-val="'+g+'">الصف '+toAr(g)+'<span class="opt-check">'+ic('check')+'</span></button>'}).join('')+'</div>';
   }else if(k==='subject'){
     if(OB.lockSubject){
@@ -800,7 +808,7 @@ async function finishOb(){
   selected.forEach(function(subject){
     var old=STUDY_PLANS[planKey(OB.grade,subject)]||((ACTIVE_SUBJECT===subject&&db&&db.grade===OB.grade)?db:null)||{};
     created[subject]={v:DATA_VERSION,name:OB.name||old.name||base.name||'طالبنا',grade:OB.grade,subject:subject,cur_grade:OB.cur_grade,goal_grade:OB.goal_grade,
-      problems:OB.problems.length?OB.problems.slice():['forget'],time_avail:OB.time_avail,exam_date:OB.exam_date,
+      problems:OB.problems.length?OB.problems.slice():['forget'],time_avail:OB.time_avail,exam_date:(OB.exam_dates&&OB.exam_dates[subject])||null,
       routine:old.routine||base.routine||{wake:'06:30',schoolEnd:'14:00',sleep:'22:30'},day_idx:old.day_idx||0,today:null,methods_done:old.methods_done||{},days_done:old.days_done||[],minutes:old.minutes||0,tasks:old.tasks||0,
       semester:old.semester||base.semester||null,weakAreas:old.weakAreas||[],preferences:old.preferences||base.preferences||{},studyHabits:old.studyHabits||{sessionMinutes:0,completedDays:0,consistency:0}};
   });
@@ -970,7 +978,11 @@ function plannerLabelEn(label,subject){
 }
 function rPlanner(){
   var p=coachProfile(),cfg=gradePlanConfig(),a=p.time,daysCount=plannerDays();
-  var labels=p.days!==null&&p.days<=1?['أعلى نقطة ضعف في '+SUBJ[p.subject][0],'تطبيق '+SUBJ[p.subject][0],'استرجاع '+SUBJ[p.subject][0],'مراجعة أخطاء '+SUBJ[p.subject][0]]:(p.band==='junior'?['فهم فكرة واحدة في '+SUBJ[p.subject][0],'تطبيق قصير في '+SUBJ[p.subject][0],'استرجاع '+SUBJ[p.subject][0],'مراجعة خفيفة لـ '+SUBJ[p.subject][0]]:p.band==='middle'?['أولوية '+SUBJ[p.subject][0],'تطبيق وتحليل أخطاء في '+SUBJ[p.subject][0],'مراجعة متباعدة لـ '+SUBJ[p.subject][0],'تطبيق إضافي في '+SUBJ[p.subject][0]]:['أعلى نقطة ضعف في '+SUBJ[p.subject][0],'تطبيق بزمن في '+SUBJ[p.subject][0],'مراجعة متباعدة لـ '+SUBJ[p.subject][0],'مراجعة ختامية لـ '+SUBJ[p.subject][0]]);
+  var subName=SUBJ[p.subject][0];
+  var labels=p.days!==null&&p.days<=1?['مراجعة أهم النقاط في '+subName,'حل أسئلة متوقعة في '+subName,'استرجاع القوانين أو المصطلحات','مراجعة الأخطاء فقط']:
+    p.days!==null&&p.days<=3?['تحديد أهم أجزاء الاختبار في '+subName,'حل أسئلة على الأجزاء المهمة','تصحيح الأخطاء وإعادة حلها','استرجاع شامل دون كتاب']:
+    p.days!==null&&p.days<=7?['مراجعة نقطة ضعف في '+subName,'تدريب على أسئلة متنوعة','تحليل الأخطاء وتثبيت الإجابات','اختبار قصير بزمن']:
+    (p.band==='junior'?['فهم فكرة واحدة في '+subName,'تطبيق قصير في '+subName,'استرجاع '+subName,'مراجعة خفيفة لـ '+subName]:p.band==='middle'?['أولوية '+subName,'تطبيق وتحليل أخطاء في '+subName,'مراجعة متباعدة لـ '+subName,'تطبيق إضافي في '+subName]:['فهم جزء أساسي في '+subName,'تطبيق على ما تعلمته','مراجعة متباعدة لـ '+subName,'حل أسئلة وتثبيت الأخطاء']);
   var labelEn={'فهم فكرة واحدة':'Understand one idea','تطبيق قصير':'Short practice','استرجاع':'Recall','مراجعة خفيفة':'Light review','أولوية اليوم':'Today’s priority','تطبيق وتحليل أخطاء':'Practice & error analysis','مراجعة متباعدة':'Spaced review','مادة ثانية':'Additional practice','أعلى نقطة ضعف':'Top weak area','تطبيق بزمن':'Timed practice','مراجعة ختامية':'Final review','استرجاع إضافي':'Extra recall'};
   var learningState=ensureLearning(),recentSession=learningState.sessions.length?learningState.sessions[learningState.sessions.length-1]:null;
   if(recentSession&&recentSession.understanding<=2)labels[0]='إعادة فهم نقطة ضعيفة في '+SUBJ[p.subject][0];
@@ -978,6 +990,7 @@ function rPlanner(){
   var sm=pT(db.routine.schoolEnd)+(p.days!==null&&p.days<=1?30:60);
   var h='<div class="wiz-bar"><button class="btn btn-sm" data-act="page" data-val="dash">'+ic('arrr')+'</button><span class="wcount">'+tx('خطتي','My Plan')+'</span></div>'
   +'<div class="wiz-head"><h1>'+tx('جدول مذاكرة شخصي','Personal study schedule')+'</h1><p>'+toAr(a)+' '+tx('دقيقة يوميًا','minutes per day')+' · '+focus+' · '+tx('جلسات','sessions')+' '+toAr(cfg.session)+' '+tx('دقيقة','min')+'.</p></div>'
+  +(p.days!==null?'<div class="card dsec" style="margin:10px 0 14px"><b>'+tx('موعد الاختبار','Exam date')+': '+esc(db.exam_date||'')+'</b><p class="muted small">'+(p.days===0?tx('موعد الاختبار اليوم؛ ركّز على الاسترجاع الهادئ ومراجعة الأخطاء.','Your exam is today; focus on calm recall and reviewing mistakes.'):tx('متبقي '+toAr(p.days)+' يومًا؛ تتغير مهام الجدول حسب قرب الاختبار.','There are '+p.days+' days left; tasks adapt as the exam approaches.'))+'</p></div>':'');
   +'<div style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 16px">'
   +'<button class="btn btn-sm" data-act="page" data-val="routine">'+ic('clock')+' '+tx('روتيني الدراسي','My study routine')+'</button>'
   
@@ -1263,6 +1276,10 @@ function ACT(a,v,t){
   if(a==='obback'){if(obStep>0){obStep--;rOb()}else{home();go('v-home')}return}
   if(a==='obgo'){obStep=+v;rOb();return}
   if(a==='obnext'){
+    if(OBS[obStep]&&OBS[obStep][0]==='exam_dates'){
+      OB.exam_dates=OB.exam_dates||{};
+      document.querySelectorAll('#obBody [data-exam-sub]').forEach(function(inp){OB.exam_dates[inp.getAttribute('data-exam-sub')]=inp.value||''});
+    }
     if(obStep>=OBS.length-1){finishOb();return}
     obStep++;rOb();return}
   if(a==='obtimecustom'){
@@ -1271,7 +1288,7 @@ function ACT(a,v,t){
     OB.time_avail=mins;obStep++;rOb();return;
   }
   if(a==='obsubject'){OB.subjects=Array.isArray(OB.subjects)?OB.subjects:[];var si=OB.subjects.indexOf(v);if(si>=0)OB.subjects.splice(si,1);else if(isPlanSubjectAllowed(v,OB.grade))OB.subjects.push(v);OB.subject=OB.subjects[0]||'';obAdv=false;rOb();return}
-  if(a==='obsubjectnext'){if(!OB.subjects||!OB.subjects.length){toast('اختر مادة واحدة على الأقل.','x');return}OB.subject=OB.subjects[0];obStep++;rOb();return}
+  if(a==='obsubjectnext'){if(!OB.subjects||!OB.subjects.length){toast('اختر مادة واحدة على الأقل.','x');return}OB.subject=OB.subjects[0];OB.exam_dates=OB.exam_dates||{};obStep++;rOb();return}
   if(a==='obp'){var i=OB.problems.indexOf(v);
     if(i>=0){OB.problems.splice(i,1);t.classList.remove('sel')}else{OB.problems.push(v);t.classList.add('sel')}return}
   if(a==='obfin'){
