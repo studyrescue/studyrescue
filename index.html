@@ -1350,8 +1350,33 @@ function ACT(a,v,t){
   if(a==='lrAddError'){var LL=ensureLearning(),et=(document.getElementById('lrErrTopic').value||'').trim(),er=(document.getElementById('lrErrReason').value||'').trim(),ef=(document.getElementById('lrErrFix').value||'').trim();if(!et||!er||!ef){toast(LANG==='en'?'Complete the three fields first.':'أكمل الخانات الثلاث أولًا.','x');return}LL.errors.push({topic:et,reason:er,fix:ef,date:todayKey()});saveLearning();return}
   if(a==='lrSaveSession'){var LL=ensureLearning(),reflection={understanding:+document.getElementById('lrUnderstand').value,confidence:+document.getElementById('lrConfidence').value,note:(document.getElementById('lrNote').value||'').trim(),date:todayKey(),pending:false};var pending=-1;for(var pi=LL.sessions.length-1;pi>=0;pi--){if(LL.sessions[pi].pending){pending=pi;break}}if(pending>=0)Object.assign(LL.sessions[pending],reflection);else LL.sessions.push(reflection);if(LL.sessions.length>100)LL.sessions=LL.sessions.slice(-100);var last=LL.sessions[LL.sessions.length-1];if(last.understanding<=2){db.weakAreas=db.weakAreas||[];db.weakAreas.push('راجع فهم '+planLabel(db.subject,false)+' — تقييم الجلسة '+last.understanding+'/5');db.weakAreas=db.weakAreas.slice(-20)}saveLearning();toast(LANG==='en'?'Reflection saved.':'تم حفظ تقييم الجلسة.','check');return}
   if(a==='reset'){
-    if(t.getAttribute('data-arm')){db=null;try{localStorage.removeItem(KEY)}catch(e){};start()}
-    else{t.setAttribute('data-arm','1');t.innerHTML='متأكد؟ اضغط مرة أخرى';setTimeout(function(){if(document.body.contains(t)){t.removeAttribute('data-arm');t.innerHTML=ic('rot')+' خطة جديدة'}},3500)}
+    if(t.getAttribute('data-arm')){
+      (async function(){
+        clearTimeout(REMOTE_SAVE_TIMER);
+        var keepName=db&&db.name?db.name:'';
+        var keepGrade=normalizeGrade(db&&db.grade||OB.grade);
+        try{
+          if(backendConfigured()&&SB_USER){
+            var removed=await sb.from(PLAN_TABLE).delete().eq('user_id',SB_USER.id);
+            if(removed.error)throw removed.error;
+            var profile={v:DATA_VERSION,name:keepName,grade:keepGrade};
+            var saved=await sb.from('student_data').upsert({user_id:SB_USER.id,data:profile,updated_at:new Date().toISOString()},{onConflict:'user_id'});
+            if(saved.error)throw saved.error;
+          }
+          STUDY_PLANS={};SELECTED_SUBJECTS=[];ACTIVE_SUBJECT=null;
+          SHARED_GRADES={cur_grade:null,goal_grade:null};db=null;
+          try{localStorage.removeItem(KEY)}catch(e){}
+          start();
+          toast('تم مسح جميع الخطط. ابدأ خطة جديدة الآن.','check');
+        }catch(err){
+          console.error('Reset all plans error:',err);
+          toast('تعذر مسح الخطط المحفوظة. لم يتم بدء خطة جديدة.','x');
+        }
+      })();
+    }else{
+      t.setAttribute('data-arm','1');t.innerHTML='متأكد؟ اضغط مرة أخرى';
+      setTimeout(function(){if(document.body.contains(t)){t.removeAttribute('data-arm');t.innerHTML=ic('rot')+' خطة جديدة'}},3500)
+    }
     return}
 }
 function addDays(iso,n){var d=new Date(iso);d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)}
