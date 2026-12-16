@@ -471,9 +471,73 @@ function personalizedMethod(id){
   return x;
 }
 function personalizedTips(){
-  var p=coachProfile(),out=[],lib=userAdviceForSubject(p.subject);
-  function add(x){out.push({t:x[0],a:x[1],te:x[2],ae:x[3],source:'student-advice-library'});}
-  lib.subject.slice(0,5).forEach(add);
+  var p=coachProfile(),out=[],en=LANG==='en';
+  var tips={
+    MAT:[
+      ['لا تحفظ القانون من غير فهم.','افهم متى تستخدم القانون، ثم اكتب خطوات الحل بترتيب واضح.','Understand formulas, not just memorize them.','Know when to use each formula, then write the solution steps in order.'],
+      ['جرّب الحل بنفسك أولًا.','بعد مشاهدة مثال محلول، أغلقه وحاول حل سؤال مشابه دون مساعدة.','Try solving independently first.','After studying a worked example, close it and solve a similar question on your own.'],
+      ['تعامل مع الخطأ كجزء من التعلم.','حدد الخطوة التي أخطأت فيها، وافهم السبب، ثم أعد حل السؤال.','Learn from mistakes.','Identify the step where you went wrong, understand why, then solve it again.'],
+      ['راجع القوانين باستمرار.','اجمع القوانين المهمة في ورقة، وتدرّب على اختيار القانون المناسب لكل سؤال.','Review formulas regularly.','Keep key formulas together and practise choosing the right one for each question.'],
+      ['تدرّب على أنواع مختلفة من المسائل.','ابدأ بالأسئلة المباشرة، ثم انتقل إلى الأسئلة التي تحتاج أكثر من خطوة.','Practise different problem types.','Start with direct questions, then move to problems requiring several steps.']
+    ],
+    PHY:[
+      ['افهم الفكرة قبل استخدام القانون.','حدد الكميات التي يتحدث عنها السؤال، ومعنى كل كمية ووحدتها.','Understand the concept before using a formula.','Identify the quantities in the question, what each means, and its unit.'],
+      ['لا تتجاوز خطوات المسألة.','اكتب المعطيات والمطلوب، ثم وضّح سبب اختيار القانون قبل التعويض.','Show every problem-solving step.','Write the given information and what is required, then explain why you chose the formula.'],
+      ['راجع الوحدات مع كل خطوة.','تأكد من تحويل الوحدات بصورة صحيحة، ومن أن وحدة الناتج منطقية.','Check units at every step.','Convert units correctly and check that the final unit makes sense.'],
+      ['استفد من أكثر من شرح.','إذا لم تتضح الفكرة من شرح واحد، جرّب شرحًا آخر ثم طبّق على مثال.','Try another explanation if needed.','If one explanation is unclear, try another and apply the idea to an example.'],
+      ['ارسم العلاقة بين الكميات.','استخدم رسمًا بسيطًا أو مخططًا عندما يساعدك على تصور المسألة.','Draw relationships between quantities.','Use a simple sketch or diagram when it helps you picture the problem.']
+    ],
+    CHE:[
+      ['استفد من الفيديوهات والملخصات.','شاهد شرحًا واضحًا للدرس، ثم استخدم ملخصًا لترتيب الأفكار الأساسية.','Use videos and summaries.','Watch a clear explanation, then use a summary to organize the key ideas.'],
+      ['لا تكتفِ بحفظ المعادلات والتفاعلات.','افهم ما الذي توضحه المعادلة، وكيف يرتبط التفاعل بفكرة الدرس.','Understand equations and reactions.','Understand what an equation represents and how the reaction connects to the lesson.'],
+      ['أكثر من حل الأسئلة.','حل أسئلة متنوعة، وارجع إلى السؤال الذي أخطأت فيه حتى تفهم طريقة الحل.','Practise varied questions.','Solve varied questions and revisit mistakes until you understand the method.'],
+      ['افهم المسائل والتفاعلات خطوة بخطوة.','رتّب خطوات المسألة، وفسّر سبب حدوث التفاعل كما يوضحه منهجك.','Work through problems and reactions step by step.','Organize each problem and explain reactions as taught in your syllabus.'],
+      ['اربط المفاهيم ببعضها.','اكتب كيف ترتبط الفكرة بالمعادلة أو التفاعل بدل دراسة كل معلومة منفصلة.','Connect related concepts.','Write how an idea connects to an equation or reaction instead of studying facts separately.']
+    ],
+    BIO:[
+      ['اجعل الفهم أساس مذاكرتك.','لا تعتمد على الحفظ وحده؛ افهم كيف ترتبط أجزاء العملية الحيوية ببعضها.','Make understanding the basis of Biology study.','Do not rely on memorization alone; understand how parts of a biological process connect.'],
+      ['اهتم بالمصطلحات العلمية.','تعلّم المصطلح ومعناه، ثم استخدمه عند شرح الفكرة بكلماتك.','Pay attention to scientific terminology.','Learn each term and its meaning, then use it when explaining the idea in your own words.'],
+      ['حوّل الدرس إلى تسلسل واضح.','رتّب مراحل العملية أو وظائف الأجزاء، واستخدم الرسم إذا ساعدك على فهم العلاقة.','Turn the lesson into a clear sequence.','Organize process stages or the functions of parts, using a diagram when helpful.'],
+      ['اختبر فهمك دون الرجوع للكتاب.','اشرح الفكرة من ذاكرتك، ثم ارجع للمصدر لتتأكد من التفاصيل والمصطلحات.','Check your understanding without the book.','Explain the idea from memory, then check the source for details and terminology.'],
+      ['قارن بين العمليات المتشابهة.','اكتب أوجه الشبه والاختلاف حتى لا تختلط عليك الوظائف أو المراحل.','Compare similar processes.','Write similarities and differences so their functions or stages do not get mixed up.']
+    ],
+    ENG:[
+      ['لا تحفظ الكلمة وحدها.','اكتب الكلمة الجديدة في جملة من إنشائك حتى تتذكر معناها واستخدامها.','Do not memorize a word on its own.','Use each new word in a sentence of your own.'],
+      ['اربط القواعد بالأمثلة.','اقرأ مثالًا على القاعدة، ثم اكتب مثالًا آخر وطبّق القاعدة بنفسك.','Connect grammar rules to examples.','Study an example, write another one, and apply the rule yourself.'],
+      ['وازن بين مهارات اللغة.','وزّع المذاكرة بين القراءة والكتابة والقواعد والمفردات حسب ما يحتاج إلى تحسين.','Balance the language skills.','Divide study time between reading, writing, grammar, and vocabulary according to need.'],
+      ['راجع أخطاءك في الكتابة.','احتفظ بالأخطاء المتكررة، واكتب الجملة بصورة صحيحة مع فهم سبب التصحيح.','Review your writing mistakes.','Keep a record of repeated mistakes and rewrite each sentence correctly.'],
+      ['تدرّب على القراءة أو الاستماع.','اختر نصًا أو مقطعًا مناسبًا لمستواك، واستخرج منه كلمات وأفكارًا جديدة.','Practise reading or listening.','Choose a text or clip suited to your level and note new words and ideas.']
+    ],
+    ARA:[
+      ['افهم القاعدة قبل حفظها.','اقرأ أمثلة عليها، ثم جرّب تطبيقها على جمل جديدة.','Understand a rule before memorizing it.','Study examples, then apply the rule to new sentences.'],
+      ['اقرأ النص لفهم فكرته أولًا.','حدد الفكرة الأساسية ومعاني الكلمات من سياق النص قبل الإجابة.','Read to understand the main idea first.','Identify the main idea and use context to understand words before answering.'],
+      ['تدرّب على التعبير بترتيب.','رتّب أفكارك في نقاط قصيرة، ثم حوّلها إلى فقرة مترابطة.','Practise organized writing.','Arrange ideas in short points, then turn them into a connected paragraph.'],
+      ['ارجع إلى أخطائك السابقة.','راجع مواضع الخطأ في الإعراب أو الكتابة، واكتب التصحيح مع القاعدة.','Review previous mistakes.','Review errors in grammar or writing, and record the correction with its rule.'],
+      ['اقرأ ثم لخّص بأسلوبك.','بعد قراءة الفقرة، عبّر عن معناها بأسلوبك في جمل قليلة.','Read, then summarize in your own words.','After reading a passage, express its meaning in a few sentences.']
+    ],
+    ISL:[
+      ['افهم المعنى قبل الحفظ.','اقرأ الفكرة واشرحها لنفسك حتى تعرف ما الذي تحفظه.','Understand the meaning before memorizing.','Read the idea and explain it to yourself so you know what you are memorizing.'],
+      ['قسّم الحفظ إلى أجزاء قصيرة.','احفظ جزءًا صغيرًا، ثم استرجعه دون النظر قبل الانتقال إلى الجزء التالي.','Break memorization into short sections.','Memorize a short section, then recall it without looking before moving on.'],
+      ['اربط المفاهيم بأمثلة الدرس.','استخدم الأمثلة الواردة في منهجك لتوضيح المعنى وتثبيته.','Connect concepts to lesson examples.','Use examples from your syllabus to clarify and reinforce meaning.'],
+      ['اختبر نفسك بعد المراجعة.','أغلق الكتاب وحاول تذكر التعريفات والأفكار الأساسية، ثم تحقق مما فاتك.','Test yourself after reviewing.','Close the book and recall definitions and key ideas, then check what you missed.'],
+      ['ميّز بين المعلومات المتقاربة.','اكتب الفروق بين المفاهيم أو الأحكام التي قد تختلط عليك.','Distinguish between similar information.','Write the differences between concepts or rulings that you might confuse.']
+    ],
+    SOC:[
+      ['اربط الأسباب بالنتائج.','بدل حفظ المعلومات منفصلة، وضّح كيف أدى السبب إلى النتيجة.','Connect causes and effects.','Instead of memorizing facts separately, explain how each cause led to its result.'],
+      ['استخدم الخرائط والجداول.','نظّم الأماكن أو المقارنات في خريطة أو جدول عندما يناسب ذلك موضوع الدرس.','Use maps and tables.','Organize places or comparisons in a map or table when suitable.'],
+      ['قسّم الدرس إلى عناوين.','استخرج الأفكار الرئيسية وضع تحت كل عنوان المعلومات المرتبطة به.','Divide the lesson into headings.','Identify the main ideas and place related information under each heading.'],
+      ['استرجع المعلومات من ذاكرتك.','بعد المراجعة، أغلق الكتاب واكتب ما تتذكره، ثم أكمل النقاط الناقصة.','Recall information from memory.','After reviewing, close the book and write what you remember, then fill in missing points.'],
+      ['تدرّب على تفسير المعلومات.','اختر معلومة من الدرس واشرح أهميتها أو علاقتها بموضوع آخر.','Practise interpreting information.','Choose a fact from the lesson and explain its importance or connection to another topic.']
+    ],
+    SCI:[
+      ['افهم المفهوم قبل حفظ المصطلح.','اشرح الفكرة بكلماتك، ثم تعرّف إلى المصطلح العلمي المرتبط بها.','Understand the concept before memorizing the term.','Explain the idea in your own words, then learn the related scientific term.'],
+      ['اربط الدرس بالتجارب.','حدّد ما الذي توضحه التجربة وما النتيجة التي تدعمها.','Connect the lesson to experiments.','Identify what an experiment demonstrates and which conclusion it supports.'],
+      ['استخدم الرسومات لتوضيح العلاقات.','ارسم الأجزاء أو المراحل عندما يساعدك ذلك على فهم الموضوع.','Use diagrams to show relationships.','Draw parts or stages when this helps you understand the topic.'],
+      ['طبّق الفكرة على أمثلة.','بعد فهم الشرح، حل أسئلة قصيرة تتطلب استخدام المفهوم.','Apply ideas to examples.','After understanding the explanation, answer short questions that use the concept.'],
+      ['راجع أخطاءك وصحّح فهمك.','اكتب سبب الخطأ، ثم أعد شرح الفكرة بصورة صحيحة.','Review mistakes and correct your understanding.','Record why the mistake happened, then explain the idea correctly.']
+    ]
+  };
+  (tips[p.subject]||tips.SCI).forEach(function(x){out.push({t:en?x[2]:x[0],a:en?x[3]:x[1],te:x[2],ae:x[3],source:'subject-advice'});});
   return out;
 }
 function renderLearningHub(){
