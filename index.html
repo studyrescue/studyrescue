@@ -196,7 +196,7 @@ input[type=range]::-moz-range-thumb{width:27px;height:27px;border-radius:50%;bac
 .plan-row .sic{width:39px;height:39px;display:grid;place-items:center;flex:none;border-radius:11px;background:var(--hl);border:1px solid var(--ink-15)}
 .plan-row .plan-info{flex:1;min-width:0}
 .plan-row h3{font-size:.96rem;margin:0 0 3px;font-weight:750}
-.plan-row .plan-status{font-size:.78rem;color:var(--muted);line-height:1.4}
+.plan-row .plan-status{font-size:.78rem;color:var(--muted);line-height:1.4}.plan-row .plan-exam{font-size:.75rem;font-weight:700;color:var(--accent);line-height:1.4;margin-top:3px}
 .plan-row .btn{flex:none;margin:0;white-space:nowrap}
 @media(max-width:520px){.plan-row{gap:9px;padding:10px}.plan-row .sic{width:35px;height:35px}.plan-row .btn{padding:7px 10px;font-size:.76rem}}
 .dot{width:12px;height:12px;border-radius:50%;border:1.5px solid var(--ink);display:inline-block;flex:none}
@@ -843,8 +843,9 @@ function renderDash(){
   var op=0;T.tasks.forEach(function(t,i){if(!T.done['t'+i])op++});
   var planCards='<div class="wiz-head" style="margin-top:20px"><h1>'+(LANG==='en'?'My Study Plans':'خططي الدراسية')+'</h1><p>'+(LANG==='en'?'Each subject has its own independent plan and progress.':'لكل مادة خطة مستقلة وتقدم مستقل.')+'</p></div><div class="plan-list">';
   planSubjectsForGrade(db.grade).forEach(function(sub){var pl=getPlan(sub),en=LANG==='en';
-    if(pl&&pl.grade===normalizeGrade(db.grade)&&SELECTED_SUBJECTS.indexOf(sub)>=0){var pp=planProgress(pl);
-      planCards+='<div class="plan-row"><span class="sic">'+ic(SUBJ[sub][1])+'</span><div class="plan-info"><h3>'+planLabel(sub,en)+'</h3><div class="plan-status">'+(en?'Progress':'التقدم')+': '+toAr(pp)+'%</div></div><button class="btn btn-sm btn-primary" data-act="switchplan" data-val="'+sub+'">'+(en?'View Plan':'عرض الخطة')+'</button></div>';
+    if(pl&&pl.grade===normalizeGrade(db.grade)&&SELECTED_SUBJECTS.indexOf(sub)>=0){var pp=planProgress(pl),examNote='';
+      if(pl.exam_date){var ep=String(pl.exam_date).split('-').map(Number);if(ep.length===3&&ep[0]&&ep[1]&&ep[2]){var ed=new Date(ep[0],ep[1]-1,ep[2]),nd=new Date(),today=new Date(nd.getFullYear(),nd.getMonth(),nd.getDate()),left=Math.round((ed-today)/86400000);examNote=left<0?(en?'Exam date passed':'انتهى موعد الاختبار'):left===0?(en?'Exam today':'الاختبار اليوم'):left===1?(en?'Exam tomorrow':'الاختبار غدًا'):(en?'Exam in ':'الاختبار بعد ')+toAr(left)+(en?' days':' يومًا');}}
+      planCards+='<div class="plan-row"><span class="sic">'+ic(SUBJ[sub][1])+'</span><div class="plan-info"><h3>'+planLabel(sub,en)+'</h3><div class="plan-status">'+(en?'Progress':'التقدم')+': '+toAr(pp)+'%</div>'+(examNote?'<div class="plan-exam">'+esc(examNote)+'</div>':'')+'</div><button class="btn btn-sm btn-primary" data-act="switchplan" data-val="'+sub+'">'+(en?'View Plan':'عرض الخطة')+'</button></div>';
     }else{
       planCards+='<div class="plan-row"><span class="sic">'+ic(SUBJ[sub][1])+'</span><div class="plan-info"><h3>'+planLabel(sub,en)+'</h3><div class="plan-status">'+(en?'No plan yet':'لا توجد خطة بعد')+'</div></div><button class="btn btn-sm" data-act="newplan" data-val="'+sub+'">'+(en?'Create Plan':'إنشاء خطة')+'</button></div>';
     }});
